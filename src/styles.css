@@ -163,8 +163,10 @@ body.pinned-border {
   align-items: center;
   justify-content: space-between;
   padding: 0 14px;
+  gap: 8px;
   z-index: 50;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .titlebar-left {
@@ -245,6 +247,8 @@ body.pinned-border {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .brand-logo {
@@ -1189,6 +1193,7 @@ input[type='range'].macos-slider::-webkit-slider-thumb:hover {
 /* 3-Pane Bento Container */
 .workspace-layout {
   flex: 1;
+  min-width: 0;
   display: flex;
   gap: 11px;
   padding: 11px;
@@ -2624,6 +2629,22 @@ body.compact-mode .minipad-bottom-dock {
   }
 }
 
+/* Breakpoint 2b: Medium Non-Fullscreen Windows (<= 1040px)
+   Compact titlebar text labels so buttons and brand never clip */
+@media (max-width: 1040px) {
+  #floating-notes-count-label,
+  #theme-toggle-label {
+    display: none;
+  }
+  .titlebar-actions {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  input[type='range'].macos-slider {
+    width: 46px;
+  }
+}
+
 /* Breakpoint 3: Tablet & Half-Screen Windows (<= 960px)
    Workspaces Sidebar becomes a Slide-Over Drawer so Notes List + Editor have full room */
 @media (max-width: 960px) {
@@ -2636,13 +2657,19 @@ body.compact-mode .minipad-bottom-dock {
     max-width: calc(100vw - 80px);
     z-index: 100;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-    transform: translateX(-120%);
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateX(calc(-100% - 90px));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease, visibility 0.2s;
     display: flex !important;
   }
 
   .sidebar.drawer-open {
     transform: translateX(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
 
   .sidebar-close-mobile {
@@ -2650,7 +2677,7 @@ body.compact-mode .minipad-bottom-dock {
   }
 
   .notes-list-pane {
-    width: 275px;
+    width: clamp(220px, 33vw, 275px);
   }
 
   .project-header-info h2 {
@@ -2666,6 +2693,21 @@ body.compact-mode .minipad-bottom-dock {
   }
 }
 
+@media (max-width: 820px) {
+  .opacity-control {
+    display: none;
+  }
+  .titlebar {
+    padding: 0 10px;
+  }
+  .titlebar-left {
+    gap: 8px;
+  }
+  .titlebar-drag {
+    padding-left: 8px;
+  }
+}
+
 /* Breakpoint 4: Small Tablet & Narrow Windows (<= 740px)
    Single-Pane Master/Detail Drill-Down between Notes List and Active Note Editor */
 @media (max-width: 740px) {
@@ -2677,6 +2719,7 @@ body.compact-mode .minipad-bottom-dock {
   .notes-list-pane {
     width: 100%;
     flex: 1;
+    min-width: 0;
   }
 
   .project-header-info h2 {
@@ -2696,6 +2739,7 @@ body.compact-mode .minipad-bottom-dock {
   .workspace-layout.mobile-editor-open .editor-pane {
     display: flex;
     width: 100%;
+    min-width: 0;
   }
 
   .mobile-back-to-notes {
@@ -2708,6 +2752,12 @@ body.compact-mode .minipad-bottom-dock {
 
   .last-edited-by,
   .meta-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .brand-title {
     display: none;
   }
 }
