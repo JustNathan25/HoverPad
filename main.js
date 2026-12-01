@@ -611,6 +611,20 @@ app.whenReady().then(() => {
       mainWindow.webContents.send('global-quick-paste');
     }
   });
+
+  // Global Quick-Summon HUD toggle (Ctrl+Shift+H or Alt+Shift+Space)
+  const toggleSummonMainWindow = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isVisible() && mainWindow.isFocused()) {
+      mainWindow.hide();
+    } else {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  };
+  globalShortcut.register('CommandOrControl+Shift+H', toggleSummonMainWindow);
+  globalShortcut.register('Alt+Shift+Space', toggleSummonMainWindow);
 });
 
 app.on('before-quit', () => {

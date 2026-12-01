@@ -87,8 +87,22 @@ const el = {
   authName: document.getElementById('auth-name'),
   authEmail: document.getElementById('auth-email'),
   authPassword: document.getElementById('auth-password'),
+  btnForgotPassword: document.getElementById('btn-forgot-password'),
   authError: document.getElementById('auth-error'),
+  authInfo: document.getElementById('auth-info'),
   btnAuthSubmit: document.getElementById('btn-auth-submit'),
+  modalResetPassword: document.getElementById('modal-reset-password'),
+  formResetPassword: document.getElementById('form-reset-password'),
+  resetNewPassword: document.getElementById('reset-new-password'),
+  resetConfirmPassword: document.getElementById('reset-confirm-password'),
+  resetPasswordError: document.getElementById('reset-password-error'),
+  btnSubmitResetPassword: document.getElementById('btn-submit-reset-password'),
+  btnOpenDeleteAccount: document.getElementById('btn-open-delete-account'),
+  modalDeleteAccount: document.getElementById('modal-delete-account'),
+  formDeleteAccount: document.getElementById('form-delete-account'),
+  deleteAccountConfirmInput: document.getElementById('delete-account-confirm-input'),
+  deleteAccountError: document.getElementById('delete-account-error'),
+  btnConfirmDeleteAccount: document.getElementById('btn-confirm-delete-account'),
 
   // Window & Theme Controls
   btnTopbarUpdatePill: document.getElementById('btn-topbar-update-pill'),
@@ -955,11 +969,13 @@ function setAuthTab(mode) {
   el.tabSignup.classList.toggle('active', mode === 'signup');
   el.groupDisplayName.classList.toggle('hidden', mode === 'signin');
   el.groupTermsAgreement?.classList.toggle('hidden', mode === 'signin');
+  el.btnForgotPassword?.classList.toggle('hidden', mode === 'signup');
   if (el.authPassword) {
     el.authPassword.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
   }
   el.btnAuthSubmit.textContent = mode === 'signin' ? 'Sign In to Workspace' : 'Create Account & Start';
   el.authError.classList.add('hidden');
+  el.authInfo?.classList.add('hidden');
 }
 
 function enforceProtectedRoute(session) {
@@ -1231,6 +1247,120 @@ function initAuthHandlers() {
   el.btnSignout?.addEventListener('click', handleSignOut);
   el.btnSettingsSignout?.addEventListener('click', handleSignOut);
 
+  // Forgot Password flow
+  el.btnForgotPassword?.addEventListener('click', async () => {
+    el.authError.classList.add('hidden');
+    el.authInfo?.classList.add('hidden');
+    const email = el.authEmail?.value.trim() || '';
+    if (!email) {
+      el.authError.textContent = 'Enter your email address above first, then click Forgot password.';
+      el.authError.classList.remove('hidden');
+      el.authEmail?.focus();
+      return;
+    }
+    el.btnForgotPassword.disabled = true;
+    try {
+      const redirectTo = window.hoverpadDesktop
+        ? 'https://justnathan25.github.io/HoverPad/auth-callback.html'
+        : window.location.origin + window.location.pathname;
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      if (el.authInfo) {
+        el.authInfo.textContent = `Password reset link sent to ${email}. Check your inbox to set a new password.`;
+        el.authInfo.classList.remove('hidden');
+      }
+    } catch (err) {
+      el.authError.textContent = err.message || 'Could not send password reset email.';
+      el.authError.classList.remove('hidden');
+    } finally {
+      el.btnForgotPassword.disabled = false;
+    }
+  });
+
+  // Set New Password modal submit (triggered on PASSWORD_RECOVERY event)
+  el.formResetPassword?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    el.resetPasswordError?.classList.add('hidden');
+    const pw = el.resetNewPassword?.value || '';
+    const confirmPw = el.resetConfirmPassword?.value || '';
+    if (pw.length < 8) {
+      if (el.resetPasswordError) {
+        el.resetPasswordError.textContent = 'Password must be at least 8 characters.';
+        el.resetPasswordError.classList.remove('hidden');
+      }
+      return;
+    }
+    if (pw !== confirmPw) {
+      if (el.resetPasswordError) {
+        el.resetPasswordError.textContent = 'Passwords do not match.';
+        el.resetPasswordError.classList.remove('hidden');
+      }
+      return;
+    }
+    if (el.btnSubmitResetPassword) el.btnSubmitResetPassword.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ password: pw });
+      if (error) throw error;
+      el.resetNewPassword.value = '';
+      el.resetConfirmPassword.value = '';
+      closeModals();
+      showToast('Password updated successfully!');
+    } catch (err) {
+      if (el.resetPasswordError) {
+        el.resetPasswordError.textContent = err.message || 'Failed to update password.';
+        el.resetPasswordError.classList.remove('hidden');
+      }
+    } finally {
+      if (el.btnSubmitResetPassword) el.btnSubmitResetPassword.disabled = false;
+    }
+  });
+
+  // Self-serve Delete Account modal
+  el.btnOpenDeleteAccount?.addEventListener('click', () => {
+    if (el.deleteAccountConfirmInput) el.deleteAccountConfirmInput.value = '';
+    el.deleteAccountError?.classList.add('hidden');
+    closeModals();
+    openModal(el.modalDeleteAccount);
+    setTimeout(() => el.deleteAccountConfirmInput?.focus(), 60);
+  });
+
+  el.formDeleteAccount?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    el.deleteAccountError?.classList.add('hidden');
+    const typed = (el.deleteAccountConfirmInput?.value || '').trim();
+    if (typed !== 'DELETE') {
+      if (el.deleteAccountError) {
+        el.deleteAccountError.textContent = 'Please type DELETE in all caps to confirm.';
+        el.deleteAccountError.classList.remove('hidden');
+      }
+      return;
+    }
+    if (el.btnConfirmDeleteAccount) {
+      el.btnConfirmDeleteAccount.disabled = true;
+      el.btnConfirmDeleteAccount.textContent = 'Deleting...';
+    }
+    try {
+      const { error } = await supabaseClient.rpc('delete_own_account');
+      if (error) throw error;
+      closeModals();
+      await supabaseClient.auth.signOut();
+      if (el.authInfo) {
+        el.authInfo.textContent = 'Your HoverPad account and data have been permanently deleted.';
+        el.authInfo.classList.remove('hidden');
+      }
+    } catch (err) {
+      if (el.deleteAccountError) {
+        el.deleteAccountError.textContent = err.message || 'Account deletion failed.';
+        el.deleteAccountError.classList.remove('hidden');
+      }
+    } finally {
+      if (el.btnConfirmDeleteAccount) {
+        el.btnConfirmDeleteAccount.disabled = false;
+        el.btnConfirmDeleteAccount.textContent = 'Permanently Delete';
+      }
+    }
+  });
+
   const OAUTH_LABELS = {
     google: 'Google',
     discord: 'Discord',
@@ -1285,7 +1415,15 @@ function initAuthHandlers() {
     });
   });
 
-  supabaseClient.auth.onAuthStateChange((_event, session) => {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      if (session?.user) enforceProtectedRoute(session);
+      if (el.modalResetPassword) {
+        el.resetPasswordError?.classList.add('hidden');
+        openModal(el.modalResetPassword);
+      }
+      return;
+    }
     if (session?.user) {
       enforceProtectedRoute(session);
     } else {
@@ -2000,6 +2138,24 @@ function maskSecretLineValue(lineText) {
   return '••••••••••••';
 }
 
+function toggleChecklistLineAtOccurrence(rawContent, targetTrimmedLine, occurrenceIndex) {
+  const rawLines = String(rawContent ?? '').split(/\r?\n/);
+  let seen = 0;
+  for (let i = 0; i < rawLines.length; i++) {
+    if (rawLines[i].trim() === targetTrimmedLine) {
+      if (seen === occurrenceIndex) {
+        rawLines[i] = rawLines[i].replace(/^(\s*[-*]\s+)\[([ xX])\](\s+)/, (_m, p1, stateChar, p3) => {
+          const nextChar = stateChar.toLowerCase() === 'x' ? ' ' : 'x';
+          return `${p1}[${nextChar}]${p3}`;
+        });
+        break;
+      }
+      seen += 1;
+    }
+  }
+  return rawLines.join('\n');
+}
+
 function renderSnippetsQuickCopy(content) {
   el.noteSnippetsView.innerHTML = '';
   const allLines = String(content ?? '')
@@ -2018,36 +2174,51 @@ function renderSnippetsQuickCopy(content) {
   if (lines.length === 0) {
     el.noteSnippetsView.innerHTML = `
       <div style="color:var(--text-dim);font-size:12px;text-align:center;padding:28px 16px;">
-        No snippet lines yet. Switch to <strong>Live Editor</strong> or click <strong>+ Paste Line</strong> (or press <code>Ctrl+Shift+V</code> anywhere) to add commands, links, or secrets.
+        No snippet lines yet. Switch to <strong>Live Editor</strong> or click <strong>+ Paste Line</strong> (or press <code>Ctrl+Shift+V</code> anywhere) to add commands, links, checklists (<code>- [ ] task</code>), or secrets.
       </div>
     `;
     return;
   }
 
+  const seenCounts = new Map();
   lines.forEach((lineText, idx) => {
+    const occurrenceIndex = seenCounts.get(lineText) || 0;
+    seenCounts.set(lineText, occurrenceIndex + 1);
+
     const numStr = String(idx + 1).padStart(2, '0');
+    const checklistMatch = lineText.match(/^[-*]\s+\[([ xX])\]\s+(.*)$/);
+    const isChecklist = Boolean(checklistMatch);
+    const isChecked = isChecklist && checklistMatch[1].toLowerCase() === 'x';
+    const checklistLabel = isChecklist ? checklistMatch[2] : lineText;
+
     const meta = classifySnippetLine(lineText);
     const isRevealed = state.revealedSecretLines.has(idx);
-    const shouldMask = meta.isSecret && state.maskSecrets && !isRevealed;
-    const displayStr = shouldMask ? maskSecretLineValue(lineText) : lineText;
+    const shouldMask = !isChecklist && meta.isSecret && state.maskSecrets && !isRevealed;
+    const displayStr = isChecklist ? checklistLabel : shouldMask ? maskSecretLineValue(lineText) : lineText;
 
     const row = document.createElement('div');
-    row.className = 'snippet-line-item';
+    row.className = `snippet-line-item${isChecked ? ' snippet-checklist-done' : ''}`;
     const vars = extractSnippetVariables(lineText);
     const varBadgeHtml =
       vars.length > 0
         ? `<span class="snippet-var-badge" title="Prompts for ${vars.map((v) => `{{${v}}}`).join(', ')} before copying">${vars.length} var${vars.length > 1 ? 's' : ''}</span>`
         : '';
+    const leadingIconHtml = isChecklist
+      ? `<button type="button" class="snippet-check-btn${isChecked ? ' is-checked' : ''}" data-toggle-checklist="${idx}" title="${isChecked ? 'Mark incomplete' : 'Mark complete'}" aria-pressed="${isChecked}">
+           <span class="material-symbols-outlined">${isChecked ? 'check_box' : 'check_box_outline_blank'}</span>
+         </button>`
+      : `<span class="material-symbols-outlined snippet-type-icon">${meta.icon}</span>`;
+
     row.innerHTML = `
       <div class="snippet-line-left">
         <span class="snippet-line-num" title="Press Alt+${idx + 1} to instant-copy">${numStr}</span>
-        <span class="material-symbols-outlined snippet-type-icon">${meta.icon}</span>
-        <code class="snippet-line-text ${meta.cssClass}">${escapeHtml(displayStr)}</code>
+        ${leadingIconHtml}
+        <code class="snippet-line-text ${isChecklist ? '' : meta.cssClass}">${escapeHtml(displayStr)}</code>
         ${varBadgeHtml}
       </div>
       <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
         ${
-          meta.isSecret && state.maskSecrets
+          !isChecklist && meta.isSecret && state.maskSecrets
             ? `<button type="button" class="note-card-copy-btn" data-peek-secret="${idx}" title="${isRevealed ? 'Hide Secret' : 'Peek Secret'}">
                  <span class="material-symbols-outlined" style="font-size:12px;">${isRevealed ? 'visibility_off' : 'visibility'}</span>
                </button>`
@@ -2059,6 +2230,25 @@ function renderSnippetsQuickCopy(content) {
         </button>
       </div>
     `;
+
+    const checkBtn = row.querySelector('[data-toggle-checklist]');
+    if (checkBtn) {
+      checkBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const updatedContent = toggleChecklistLineAtOccurrence(
+          el.noteContentInput.value,
+          lineText,
+          occurrenceIndex
+        );
+        el.noteContentInput.value = updatedContent;
+        renderSnippetsQuickCopy(updatedContent);
+        if (typeof scheduleNoteSave === 'function') {
+          scheduleNoteSave();
+        } else {
+          el.noteContentInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+    }
 
     const peekBtn = row.querySelector('[data-peek-secret]');
     if (peekBtn) {
@@ -2074,7 +2264,7 @@ function renderSnippetsQuickCopy(content) {
     }
 
     row.addEventListener('click', () => {
-      handleSmartSnippetCopy(lineText, `Line ${numStr}`, meta.isSecret);
+      handleSmartSnippetCopy(isChecklist ? checklistLabel : lineText, `Line ${numStr}`, !isChecklist && meta.isSecret);
     });
     el.noteSnippetsView.appendChild(row);
   });
