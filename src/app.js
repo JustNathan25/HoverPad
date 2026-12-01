@@ -1172,7 +1172,9 @@ function initAuthHandlers() {
         const { data, error } = await supabaseClient.auth.signInWithOAuth({
           provider,
           options: {
-            redirectTo: window.hoverpadDesktop ? 'hoverpad://auth/callback' : window.location.href,
+            redirectTo: window.hoverpadDesktop
+              ? 'hoverpad://auth/callback'
+              : window.location.origin + window.location.pathname,
             skipBrowserRedirect: true,
             ...(provider === 'azure' ? { scopes: 'email profile openid' } : {})
           }
