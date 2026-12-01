@@ -717,7 +717,9 @@ function initWindowControls() {
   el.btnThemeToggle.addEventListener('click', () => {
     const nextTheme = state.theme === 'light' ? 'dark' : 'light';
     applyTheme(nextTheme);
-    showToast(`Switched to ${nextTheme === 'light' ? 'Daylight Light' : 'macOS Dark'} theme`);
+    if (!document.body.classList.contains('auth-mode')) {
+      showToast(`Switched to ${nextTheme === 'light' ? 'Daylight Light' : 'macOS Dark'} theme`);
+    }
   });
 
   if (window.hoverpadDesktop) {

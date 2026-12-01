@@ -880,7 +880,8 @@ body.pinned-border {
 body.auth-mode #notif-center-wrap,
 body.auth-mode #topbar-avatar-divider,
 body.auth-mode #topbar-user-avatar,
-body.auth-mode #floating-notes-count-badge {
+body.auth-mode #floating-notes-count-badge,
+body.auth-mode #toast-container {
   display: none !important;
 }
 
