@@ -100,8 +100,6 @@ const el = {
   btnMaximize: document.getElementById('btn-maximize'),
   btnClose: document.getElementById('btn-close'),
   topbarUserAvatar: document.getElementById('topbar-user-avatar'),
-  syncDot: document.getElementById('sync-dot'),
-  syncLabel: document.getElementById('sync-label'),
 
   // Sidebar & Projects
   workspaceLayout: document.getElementById('workspace-layout'),
@@ -225,18 +223,6 @@ const el = {
   btnNotifApplyLabel: document.getElementById('btn-notif-apply-label'),
   notifFeedList: document.getElementById('notif-feed-list'),
   navVersionLabel: document.getElementById('nav-version-label'),
-
-  // Update Pop-Up Card Elements
-  updatePopupCard: document.getElementById('update-popup-card'),
-  updatePopupIcon: document.getElementById('update-popup-icon'),
-  updatePopupEyebrow: document.getElementById('update-popup-eyebrow'),
-  updatePopupTitle: document.getElementById('update-popup-title'),
-  updatePopupSubtitle: document.getElementById('update-popup-subtitle'),
-  updatePopupNotes: document.getElementById('update-popup-notes'),
-  btnUpdatePopupDismiss: document.getElementById('btn-update-popup-dismiss'),
-  btnUpdatePopupLater: document.getElementById('btn-update-popup-later'),
-  btnUpdatePopupApply: document.getElementById('btn-update-popup-apply'),
-  btnUpdatePopupApplyLabel: document.getElementById('btn-update-popup-apply-label'),
 
   toastContainer: document.getElementById('toast-container')
 };
@@ -630,11 +616,6 @@ async function flushOfflineSyncQueue() {
 }
 
 function setOnlineStatusIndicator(isOnline) {
-  if (el.syncDot && el.syncLabel) {
-    el.syncDot.style.background = isOnline ? 'var(--emerald-dot)' : 'var(--amber)';
-    el.syncDot.style.boxShadow = isOnline ? '0 0 6px var(--emerald-dot)' : 'none';
-    el.syncLabel.textContent = isOnline ? 'Live' : 'Offline Cache';
-  }
   if (el.editorSyncDot) {
     el.editorSyncDot.style.background = isOnline ? 'var(--emerald-dot)' : 'var(--amber)';
   }
@@ -983,17 +964,6 @@ function enforceProtectedRoute(session) {
     el.workspaceView.classList.add('hidden');
     el.authView.classList.remove('hidden');
   }
-}
-
-function generateClientUuid() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
 }
 
 function isValidUuid(str) {
@@ -2707,64 +2677,18 @@ function renderNotificationCenter() {
   });
 }
 
-function showUpdatePopupModal(manifest, isDownloaded = false) {
-  if (!el.updatePopupCard || !manifest) return;
-  if (el.updatePopupEyebrow) {
-    el.updatePopupEyebrow.textContent = isDownloaded
-      ? 'UPDATE DOWNLOADED & READY'
-      : 'NEW UPDATE AVAILABLE';
-  }
-  if (el.updatePopupIcon) {
-    el.updatePopupIcon.textContent = isDownloaded ? 'system_update_alt' : 'new_releases';
-  }
-  if (el.updatePopupTitle) {
-    el.updatePopupTitle.textContent = `HoverPad v${manifest.version} is Ready!`;
-  }
-  if (el.updatePopupSubtitle) {
-    el.updatePopupSubtitle.textContent =
-      manifest.title ||
-      (isDownloaded
-        ? `HoverPad v${manifest.version} was downloaded automatically. Reload to apply the latest changes.`
-        : `A new HoverPad release (v${manifest.version}) is available on GitHub.`);
-  }
-  if (el.btnUpdatePopupApplyLabel) {
-    el.btnUpdatePopupApplyLabel.textContent = isDownloaded
-      ? 'Reload Now to Update'
-      : 'Download & Update Now';
-  }
-  if (el.updatePopupNotes) {
-    el.updatePopupNotes.innerHTML = '';
-    const notesList = Array.isArray(manifest.notes) ? manifest.notes : [];
-    notesList.forEach((line) => {
-      const li = document.createElement('li');
-      li.textContent = line;
-      el.updatePopupNotes.appendChild(li);
-    });
-    el.updatePopupNotes.classList.toggle('hidden', notesList.length === 0);
-  }
-  el.updatePopupCard.classList.remove('hidden');
-}
-
-function hideUpdatePopupModal() {
-  el.updatePopupCard?.classList.add('hidden');
-}
-
 async function applyPendingUpdateAndReload() {
   await flushPendingNoteSaveImmediate();
   if (window.hoverpadDesktop) {
     if (!state.updateReadyToReload) {
       if (el.btnNotifApplyUpdate) el.btnNotifApplyUpdate.disabled = true;
-      if (el.btnUpdatePopupApply) el.btnUpdatePopupApply.disabled = true;
       if (el.btnNotifApplyLabel) el.btnNotifApplyLabel.textContent = 'Downloading update...';
-      if (el.btnUpdatePopupApplyLabel) el.btnUpdatePopupApplyLabel.textContent = 'Downloading...';
       await window.hoverpadDesktop.applyUpdateNow();
     }
     state.pendingUpdateManifest = null;
     state.updateReadyToReload = false;
-    hideUpdatePopupModal();
     await window.hoverpadDesktop.reloadUpdatedApp();
   } else {
-    hideUpdatePopupModal();
     window.location.reload();
   }
 }
@@ -2790,7 +2714,6 @@ function handleUpdaterStatusPayload(payload) {
       bullets: Array.isArray(m.notes) ? m.notes : [],
       unread: true
     });
-    showUpdatePopupModal(m, true);
   } else if (payload.status === 'available' && payload.remoteManifest) {
     const m = payload.remoteManifest;
     state.pendingUpdateManifest = m;
@@ -2803,7 +2726,6 @@ function handleUpdaterStatusPayload(payload) {
       bullets: Array.isArray(m.notes) ? m.notes : [],
       unread: true
     });
-    showUpdatePopupModal(m, false);
   } else if (payload.status === 'up-to-date' && payload.manual) {
     if (payload.remoteManifest) {
       pushNotification({
@@ -2923,11 +2845,8 @@ function initNotificationCenterAndUpdater() {
     setAutoUpdatePreference(e.target.checked);
   });
 
-  // Apply & Reload Update Button (Notification Center & Floating Pop-Up Card)
+  // Apply & Reload Update Button (Notification Center)
   el.btnNotifApplyUpdate?.addEventListener('click', applyPendingUpdateAndReload);
-  el.btnUpdatePopupApply?.addEventListener('click', applyPendingUpdateAndReload);
-  el.btnUpdatePopupDismiss?.addEventListener('click', hideUpdatePopupModal);
-  el.btnUpdatePopupLater?.addEventListener('click', hideUpdatePopupModal);
 
   // If running in Browser / Edge App mode, check GitHub for updates 3s after launch and every 5 minutes
   if (!window.hoverpadDesktop) {
