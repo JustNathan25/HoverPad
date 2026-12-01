@@ -47,6 +47,9 @@
       "createStartMenuShortcut": true,
       "shortcutName": "HoverPad",
       "runAfterFinish": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "artifactName": "HoverPad-Setup.exe"
     },
     "portable": {
