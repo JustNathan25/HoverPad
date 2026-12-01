@@ -2413,12 +2413,46 @@ function closeModals() {
   el.modalOverlay.classList.add('hidden');
 }
 
-function openSettingsModal() {
+function setSettingsTab(tabKey) {
+  const LABELS = {
+    account: 'Account',
+    security: 'Security',
+    desktop: 'Desktop',
+    shortcuts: 'Shortcuts'
+  };
+  document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.settingsTab === tabKey);
+  });
+  document.querySelectorAll('[data-settings-panel]').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.dataset.settingsPanel !== tabKey);
+  });
+  const titleEl = document.getElementById('settings-section-title');
+  if (titleEl) titleEl.textContent = LABELS[tabKey] || 'Settings';
+}
+
+function syncSettingsThemeButtons() {
+  document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.setTheme === state.theme);
+  });
+}
+
+function openSettingsModal(initialTab = 'account') {
   if (el.toggleSettingAutoupdate) el.toggleSettingAutoupdate.checked = state.autoUpdate;
   if (el.toggleSettingMaskSecrets) el.toggleSettingMaskSecrets.checked = state.maskSecrets;
   if (el.toggleSettingAutoclearClip) el.toggleSettingAutoclearClip.checked = state.autoClearClipboard;
   if (el.toggleSettingCloseTray) el.toggleSettingCloseTray.checked = state.closeToTray;
   if (el.toggleSettingStartup) el.toggleSettingStartup.checked = state.launchAtStartup;
+
+  const displayName = state.profile?.display_name || getDisplayName();
+  const avatarEl = document.getElementById('settings-user-avatar');
+  const nameEl = document.getElementById('settings-user-name');
+  const emailEl = document.getElementById('settings-user-email');
+  if (avatarEl) avatarEl.textContent = getInitials(displayName);
+  if (nameEl) nameEl.textContent = displayName;
+  if (emailEl) emailEl.textContent = state.user?.email || 'Signed in';
+
+  syncSettingsThemeButtons();
+  setSettingsTab(typeof initialTab === 'string' ? initialTab : 'account');
   openModal(el.modalSettings);
 }
 
@@ -3121,8 +3155,19 @@ function initWorkspaceHandlers() {
   el.btnModalRotateCode?.addEventListener('click', rotateCurrentProjectInviteCode);
 
   // Settings Modal Handlers
-  el.topbarUserAvatar?.addEventListener('click', openSettingsModal);
-  el.btnOpenSettings?.addEventListener('click', openSettingsModal);
+  el.topbarUserAvatar?.addEventListener('click', () => openSettingsModal('account'));
+  el.btnOpenSettings?.addEventListener('click', () => openSettingsModal('account'));
+
+  document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => setSettingsTab(btn.dataset.settingsTab));
+  });
+
+  document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyTheme(btn.dataset.setTheme);
+      syncSettingsThemeButtons();
+    });
+  });
 
   el.toggleSettingMaskSecrets?.addEventListener('change', (e) => {
     state.maskSecrets = e.target.checked;

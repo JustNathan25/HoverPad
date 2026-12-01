@@ -619,8 +619,8 @@
       </div>
       <form id="form-join-project">
         <div class="form-group">
-          <label for="join-code-input">Enter 8-Character Workspace Invite Code</label>
-          <input type="text" id="join-code-input" placeholder="e.g. HP8492XK" required maxlength="12" style="text-transform:uppercase;letter-spacing:2px;font-weight:700;" />
+          <label for="join-code-input">Workspace Code or Invite Link</label>
+          <input type="text" id="join-code-input" placeholder="e.g. HP8492XK or paste invite link" required maxlength="200" style="letter-spacing:1px;font-weight:600;" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" data-close-modal>Cancel</button>
@@ -651,75 +651,160 @@
       </form>
     </div>
 
-    <!-- 5. Security & Convenience Preferences Modal -->
-    <div id="modal-settings" class="modal-card hidden" style="max-width:450px;">
-      <div class="modal-header">
-        <h3>Security &amp; Preferences</h3>
-        <button class="modal-close" data-close-modal type="button">&times;</button>
-      </div>
-      <div class="settings-list">
-        <label class="setting-row">
-          <div class="setting-info">
-            <div class="setting-title">Automatic Over-the-Air App Updates</div>
-            <div class="setting-desc">Automatically download and apply new HoverPad updates from GitHub without needing to reinstall manually.</div>
+    <!-- 5. Settings Dashboard Modal -->
+    <div id="modal-settings" class="modal-card settings-dashboard-modal hidden">
+      <div class="settings-dashboard">
+        <!-- Left Navigation Rail -->
+        <aside class="settings-nav" aria-label="Settings Sections">
+          <div class="settings-nav-top">
+            <div class="settings-nav-heading">Settings</div>
+            <button type="button" class="settings-nav-item active" data-settings-tab="account">
+              <span class="material-symbols-outlined">person</span>
+              <span>Account</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-tab="security">
+              <span class="material-symbols-outlined">shield</span>
+              <span>Security</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-tab="desktop">
+              <span class="material-symbols-outlined">desktop_windows</span>
+              <span>Desktop</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-tab="shortcuts">
+              <span class="material-symbols-outlined">keyboard</span>
+              <span>Shortcuts</span>
+            </button>
           </div>
-          <input type="checkbox" id="toggle-setting-autoupdate" checked />
-        </label>
-
-        <label class="setting-row">
-          <div class="setting-info">
-            <div class="setting-title">Auto-Mask Secrets in Quick Copy (`••••••`)</div>
-            <div class="setting-desc">Automatically masks API keys, tokens, and passwords visually until you click the eye icon, while Copy still copies the real value.</div>
+          <div class="settings-nav-footer">
+            <button type="button" class="settings-logout-btn" id="btn-settings-signout">
+              <span class="material-symbols-outlined">logout</span>
+              <span>Log Out</span>
+            </button>
           </div>
-          <input type="checkbox" id="toggle-setting-mask-secrets" checked />
-        </label>
+        </aside>
 
-        <label class="setting-row">
-          <div class="setting-info">
-            <div class="setting-title">Auto-Clear Secret Clipboard after 30s</div>
-            <div class="setting-desc">Automatically wipes your Windows clipboard 30 seconds after copying a secret line so credentials don't linger.</div>
+        <!-- Right Content Area -->
+        <section class="settings-content">
+          <div class="settings-content-header">
+            <h3 id="settings-section-title">Account</h3>
+            <button class="modal-close" data-close-modal type="button" aria-label="Close Settings">&times;</button>
           </div>
-          <input type="checkbox" id="toggle-setting-autoclear-clip" checked />
-        </label>
 
-        <label class="setting-row">
-          <div class="setting-info">
-            <div class="setting-title">Close Button Minimizes to System Tray</div>
-            <div class="setting-desc">Keeps HoverPad running in the background tray for instant quick-paste with <code>Ctrl+Shift+V</code>.</div>
+          <div class="settings-panels">
+            <!-- Panel 1: Account & Appearance -->
+            <div class="settings-panel" data-settings-panel="account">
+              <div class="settings-profile-card">
+                <div class="settings-profile-avatar" id="settings-user-avatar">U</div>
+                <div class="settings-profile-meta">
+                  <div class="settings-profile-name" id="settings-user-name">User</div>
+                  <div class="settings-profile-email" id="settings-user-email">Signed in</div>
+                </div>
+                <span class="settings-status-pill">Active</span>
+              </div>
+
+              <div class="settings-group">
+                <div class="setting-row setting-row-static">
+                  <div class="setting-info">
+                    <div class="setting-title">Appearance</div>
+                    <div class="setting-desc">Switch light or dark theme</div>
+                  </div>
+                  <div class="settings-segmented">
+                    <button type="button" class="settings-seg-btn" id="btn-settings-theme-light" data-set-theme="light">Light</button>
+                    <button type="button" class="settings-seg-btn" id="btn-settings-theme-dark" data-set-theme="dark">Dark</button>
+                  </div>
+                </div>
+
+                <label class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Automatic Updates</div>
+                    <div class="setting-desc">Install new releases automatically</div>
+                  </div>
+                  <span class="hp-switch">
+                    <input type="checkbox" id="toggle-setting-autoupdate" checked />
+                    <span class="hp-switch-track"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Panel 2: Security -->
+            <div class="settings-panel hidden" data-settings-panel="security">
+              <div class="settings-group">
+                <label class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Mask Secrets</div>
+                    <div class="setting-desc">Hide API keys &amp; tokens visually</div>
+                  </div>
+                  <span class="hp-switch">
+                    <input type="checkbox" id="toggle-setting-mask-secrets" checked />
+                    <span class="hp-switch-track"></span>
+                  </span>
+                </label>
+
+                <label class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Auto-Clear Clipboard</div>
+                    <div class="setting-desc">Wipe copied secrets after 30s</div>
+                  </div>
+                  <span class="hp-switch">
+                    <input type="checkbox" id="toggle-setting-autoclear-clip" checked />
+                    <span class="hp-switch-track"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Panel 3: Desktop -->
+            <div class="settings-panel hidden" data-settings-panel="desktop">
+              <div class="settings-group">
+                <label class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Minimize to Tray</div>
+                    <div class="setting-desc">Keep running in background</div>
+                  </div>
+                  <span class="hp-switch">
+                    <input type="checkbox" id="toggle-setting-close-tray" checked />
+                    <span class="hp-switch-track"></span>
+                  </span>
+                </label>
+
+                <label class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Launch at Startup</div>
+                    <div class="setting-desc">Start with Windows</div>
+                  </div>
+                  <span class="hp-switch">
+                    <input type="checkbox" id="toggle-setting-startup" />
+                    <span class="hp-switch-track"></span>
+                  </span>
+                </label>
+
+                <div class="setting-row setting-row-static">
+                  <div class="setting-info">
+                    <div class="setting-title">Quit HoverPad</div>
+                    <div class="setting-desc">Exit background tray process</div>
+                  </div>
+                  <button type="button" class="btn-secondary btn-sm" id="btn-quit-hoverpad-completely" style="color:var(--danger);border-color:var(--danger-soft);">
+                    Quit App
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 4: Shortcuts -->
+            <div class="settings-panel hidden" data-settings-panel="shortcuts">
+              <div class="settings-hotkeys-box">
+                <div class="hotkey-grid">
+                  <span>Float Active Note</span><kbd>Ctrl + Shift + P</kbd>
+                  <span>Quick-Paste Everywhere</span><kbd>Ctrl + Shift + V</kbd>
+                  <span>Copy Snippet Line 1–9</span><kbd>Alt + 1..9</kbd>
+                  <span>Search Notes</span><kbd>Ctrl + K</kbd>
+                  <span>New Note</span><kbd>Ctrl + N</kbd>
+                </div>
+              </div>
+            </div>
           </div>
-          <input type="checkbox" id="toggle-setting-close-tray" checked />
-        </label>
-
-        <label class="setting-row">
-          <div class="setting-info">
-            <div class="setting-title">Launch HoverPad at Windows Startup</div>
-            <div class="setting-desc">Automatically start HoverPad when you log in to Windows.</div>
-          </div>
-          <input type="checkbox" id="toggle-setting-startup" />
-        </label>
-      </div>
-
-      <div class="settings-hotkeys-box">
-        <div class="setting-title" style="margin-bottom:4px;">Global &amp; Quick Hotkeys</div>
-        <div class="hotkey-grid">
-          <span>Pin / Float Active Note on Screen</span><kbd>Ctrl+Shift+P</kbd>
-          <span>Quick-Paste Clipboard Everywhere</span><kbd>Ctrl+Shift+V</kbd>
-          <span>Instant Copy Snippet Line 1–9</span><kbd>Alt+1 .. Alt+9</kbd>
-          <span>Search Notes &amp; Snippets</span><kbd>Ctrl+K</kbd>
-        </div>
-      </div>
-
-      <div class="modal-actions" style="justify-content:space-between;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn-secondary" id="btn-settings-signout" style="color:var(--danger);border-color:var(--danger-soft);">
-            <span class="material-symbols-outlined" style="font-size:15px;">logout</span>
-            <span>Log Out</span>
-          </button>
-          <button type="button" class="btn-secondary" id="btn-quit-hoverpad-completely" style="color:var(--danger);border-color:var(--danger-soft);">
-            Quit HoverPad Completely
-          </button>
-        </div>
-        <button type="button" class="btn-primary" data-close-modal>Done</button>
+        </section>
       </div>
     </div>
 
