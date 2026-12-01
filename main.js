@@ -78,8 +78,42 @@ function compareSemver(vA, vB) {
   return 0;
 }
 
-function fetchUrlText(urlStr) {
+const ALLOWED_OTA_HOSTS = new Set([
+  'raw.githubusercontent.com',
+  'objects.githubusercontent.com'
+]);
+
+const ALLOWED_OTA_FILES = new Set([
+  'version.json',
+  'src/index.html',
+  'src/styles.css',
+  'src/app.js',
+  'src/note-pad.html',
+  'src/note-pad.js',
+  'src/manifest.json'
+]);
+
+const MAX_OTA_FILE_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
+
+function isAllowedOtaUrl(urlStr) {
+  try {
+    const parsed = new URL(urlStr);
+    return parsed.protocol === 'https:' && ALLOWED_OTA_HOSTS.has(parsed.hostname);
+  } catch (_e) {
+    return false;
+  }
+}
+
+function fetchUrlText(urlStr, redirectDepth = 0) {
   return new Promise((resolve, reject) => {
+    if (redirectDepth > 3) {
+      reject(new Error('Too many redirects'));
+      return;
+    }
+    if (!isAllowedOtaUrl(urlStr)) {
+      reject(new Error('Blocked disallowed update host'));
+      return;
+    }
     const req = https.get(
       `${urlStr}${urlStr.includes('?') ? '&' : '?'}t=${Date.now()}`,
       {
@@ -90,16 +124,22 @@ function fetchUrlText(urlStr) {
       },
       (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          fetchUrlText(res.headers.location).then(resolve).catch(reject);
+          fetchUrlText(res.headers.location, redirectDepth + 1).then(resolve).catch(reject);
           return;
         }
         if (res.statusCode !== 200) {
-          reject(new Error(`HTTP ${res.statusCode} when fetching ${urlStr}`));
+          reject(new Error(`HTTP ${res.statusCode} when fetching update`));
           return;
         }
         let data = '';
+        let totalBytes = 0;
         res.setEncoding('utf8');
         res.on('data', (chunk) => {
+          totalBytes += Buffer.byteLength(chunk, 'utf8');
+          if (totalBytes > MAX_OTA_FILE_BYTES) {
+            req.destroy(new Error('Update file exceeded size limit'));
+            return;
+          }
           data += chunk;
         });
         res.on('end', () => resolve(data));
@@ -114,20 +154,17 @@ function fetchUrlText(urlStr) {
 
 // =====================================================================
 // LIVE OVER-THE-AIR (OTA) GITHUB AUTO-UPDATER
-// Updates app files in-place without triggering Windows Smart App Control
+// Updates allowlisted app files in-place with strict path-traversal checks
 // =====================================================================
 async function downloadAndApplyOtaUpdate(remoteManifest) {
-  const filesToSync = Array.isArray(remoteManifest?.files) && remoteManifest.files.length > 0
+  const requested = Array.isArray(remoteManifest?.files) && remoteManifest.files.length > 0
     ? remoteManifest.files
-    : [
-        'version.json',
-        'src/index.html',
-        'src/styles.css',
-        'src/app.js',
-        'src/note-pad.html',
-        'src/note-pad.js',
-        'src/manifest.json'
-      ];
+    : Array.from(ALLOWED_OTA_FILES);
+
+  // Enforce strict allowlist so remote manifests can never write arbitrary or executable files
+  const filesToSync = requested
+    .map((f) => String(f || '').replace(/\\/g, '/').trim())
+    .filter((f) => ALLOWED_OTA_FILES.has(f));
 
   const targetDirs = [__dirname];
   const secondaryInstallDir = path.join(process.env.LOCALAPPDATA || '', 'Programs', 'HoverPad');
@@ -139,12 +176,15 @@ async function downloadAndApplyOtaUpdate(remoteManifest) {
     targetDirs.push(secondaryInstallDir);
   }
 
-  for (const relFile of filesToSync) {
-    const safeRel = String(relFile).replace(/^(\.\.[/\\])+/, '');
+  for (const safeRel of filesToSync) {
     const rawContent = await fetchUrlText(`${GITHUB_RAW_BASE}/${safeRel}`);
     for (const baseDir of targetDirs) {
       try {
-        const destPath = path.join(baseDir, safeRel);
+        const resolvedBase = path.resolve(baseDir);
+        const destPath = path.resolve(resolvedBase, safeRel);
+        if (!destPath.startsWith(resolvedBase + path.sep)) {
+          continue;
+        }
         const destFolder = path.dirname(destPath);
         if (!fs.existsSync(destFolder)) {
           fs.mkdirSync(destFolder, { recursive: true });
@@ -252,15 +292,31 @@ if (process.defaultApp) {
   app.setAsDefaultProtocolClient('hoverpad');
 }
 
-function handleDeepLinkUrl(urlStr) {
-  if (!urlStr || typeof urlStr !== 'string') return;
-  if (urlStr.startsWith('hoverpad://')) {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-      mainWindow.webContents.send('oauth-deep-link', urlStr);
+function hardenBrowserWindow(win) {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, navUrl) => {
+    if (typeof navUrl !== 'string' || !navUrl.startsWith('file://')) {
+      event.preventDefault();
     }
+  });
+}
+
+function handleDeepLinkUrl(urlStr) {
+  if (!urlStr || typeof urlStr !== 'string' || urlStr.length > 4096) return;
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== 'hoverpad:' || parsed.hostname !== 'auth' || parsed.pathname !== '/callback') {
+      return;
+    }
+  } catch (_e) {
+    return;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('oauth-deep-link', urlStr);
   }
 }
 
@@ -305,6 +361,7 @@ function createWindow() {
     }
   });
 
+  hardenBrowserWindow(mainWindow);
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
 
   mainWindow.once('ready-to-show', () => {
@@ -383,6 +440,7 @@ function openOrFocusPinnedNoteWindow(notePayload) {
   noteWin.setAlwaysOnTop(true, 'screen-saver');
   noteWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
+  hardenBrowserWindow(noteWin);
   pinnedNoteWindows.set(noteId, noteWin);
 
   noteWin.loadFile(path.join(__dirname, 'src', 'note-pad.html'), {
@@ -723,7 +781,13 @@ ipcMain.handle('clipboard:read', () => {
 });
 
 ipcMain.handle('shell:open-external', (_event, url) => {
-  if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
-    shell.openExternal(url);
+  if (typeof url !== 'string' || url.length > 2048) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    shell.openExternal(parsed.toString());
+    return true;
+  } catch (_e) {
+    return false;
   }
 });

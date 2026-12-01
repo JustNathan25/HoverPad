@@ -953,6 +953,17 @@ function enforceProtectedRoute(session) {
       state.userChannel = null;
     }
     state.onlineMemberIds.clear();
+    // Close any open floating note windows & wipe cached user notes on sign-out
+    for (const noteId of state.pinnedFloatingNoteIds) {
+      window.hoverpadDesktop?.closeNoteWindow(noteId);
+    }
+    state.pinnedFloatingNoteIds.clear();
+    try {
+      localStorage.removeItem(OFFLINE_CACHE_KEY);
+      localStorage.removeItem(OFFLINE_QUEUE_KEY);
+    } catch (_e) {
+      // Ignore storage errors
+    }
     closeModals();
     el.notifCenterDropdown?.classList.add('hidden');
     document.body.classList.add('auth-mode');
@@ -1026,6 +1037,9 @@ function initAuthHandlers() {
 
     try {
       if (state.authMode === 'signup') {
+        if (password.length < 8) {
+          throw new Error('Password must be at least 8 characters long.');
+        }
         const emailRedirectTo = window.hoverpadDesktop
           ? 'hoverpad://auth/callback'
           : window.location.origin + window.location.pathname;
@@ -1453,7 +1467,7 @@ function renderMembersList() {
     row.className = 'member-row';
     row.innerHTML = `
       <div class="member-left">
-        <div class="member-dot" style="background:${escapeHtml(prof.avatar_color || '#0071e3')}">
+        <div class="member-dot" style="background:${sanitizeHexColor(prof.avatar_color, '#0071e3')}">
           ${escapeHtml(getInitials(name))}
         </div>
         <div class="member-name" title="${escapeHtml(prof.email || '')}">${escapeHtml(name)}</div>
@@ -3380,6 +3394,11 @@ function initWorkspaceHandlers() {
       el.notesSearchInput.focus();
     }
   });
+}
+
+function sanitizeHexColor(val, fallback = '#0071e3') {
+  const s = String(val || '').trim();
+  return /^#[0-9a-f]{3,8}$/i.test(s) ? s : fallback;
 }
 
 function escapeHtml(str) {
