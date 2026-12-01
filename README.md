@@ -23,3 +23,15 @@ cd HoverPad
 npm.cmd install
 npm.cmd start
 ```
+
+## Code Signing Policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+### Roles & Responsibilities
+- **Committers & Reviewers:** `@JustNathan25`
+- **Approvers:** `@JustNathan25`
+
+### Privacy Policy
+HoverPad only transmits user-created workspace notes, authentication credentials (via Supabase Auth / OAuth), and app update checks (via GitHub). Client-side AES-256-GCM encrypted notes are encrypted locally before syncing and passphrases never leave the user's device. HoverPad does not sell user data or include third-party advertising trackers.
+
