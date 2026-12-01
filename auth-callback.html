@@ -323,6 +323,8 @@
         hashParams.get('error') ||
         queryParams.get('error');
 
+      const isRecovery =
+        hashParams.get('type') === 'recovery' || queryParams.get('type') === 'recovery';
       const hasSessionPayload =
         Boolean(hashParams.get('access_token')) || Boolean(queryParams.get('code'));
 
@@ -351,7 +353,13 @@
         statusCodeText.textContent = 'auth://error-returned';
         footnoteText.textContent = 'Return to HoverPad and try signing in again.';
       } else if (hasSessionPayload) {
-        statusCodeText.textContent = 'session://verified-opening-hoverpad';
+        if (isRecovery) {
+          authTitle.textContent = 'Password Reset Verified!';
+          authSubtitle.textContent = 'Opening HoverPad Desktop so you can set your new password.';
+          statusCodeText.textContent = 'recovery://opening-hoverpad';
+        } else {
+          statusCodeText.textContent = 'session://verified-opening-hoverpad';
+        }
         // Scrub tokens from browser address bar immediately after capturing deepLinkUrl
         if (window.history && window.history.replaceState) {
           window.history.replaceState({}, document.title, window.location.pathname);

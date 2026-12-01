@@ -107,7 +107,7 @@ function isAllowedOtaUrl(urlStr) {
   }
 }
 
-function fetchUrlText(urlStr, redirectDepth = 0) {
+function fetchUrlBuffer(urlStr, redirectDepth = 0) {
   return new Promise((resolve, reject) => {
     if (redirectDepth > 3) {
       reject(new Error('Too many redirects'));
@@ -127,25 +127,25 @@ function fetchUrlText(urlStr, redirectDepth = 0) {
       },
       (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          fetchUrlText(res.headers.location, redirectDepth + 1).then(resolve).catch(reject);
+          fetchUrlBuffer(res.headers.location, redirectDepth + 1).then(resolve).catch(reject);
           return;
         }
         if (res.statusCode !== 200) {
           reject(new Error(`HTTP ${res.statusCode} when fetching update`));
           return;
         }
-        let data = '';
+        const chunks = [];
         let totalBytes = 0;
-        res.setEncoding('utf8');
         res.on('data', (chunk) => {
-          totalBytes += Buffer.byteLength(chunk, 'utf8');
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          totalBytes += buf.length;
           if (totalBytes > MAX_OTA_FILE_BYTES) {
             req.destroy(new Error('Update file exceeded size limit'));
             return;
           }
-          data += chunk;
+          chunks.push(buf);
         });
-        res.on('end', () => resolve(data));
+        res.on('end', () => resolve(Buffer.concat(chunks)));
       }
     );
     req.on('error', reject);
@@ -153,6 +153,11 @@ function fetchUrlText(urlStr, redirectDepth = 0) {
       req.destroy(new Error('Update check timed out'));
     });
   });
+}
+
+async function fetchUrlText(urlStr, redirectDepth = 0) {
+  const buf = await fetchUrlBuffer(urlStr, redirectDepth);
+  return buf.toString('utf8');
 }
 
 // =====================================================================
@@ -180,7 +185,7 @@ async function downloadAndApplyOtaUpdate(remoteManifest) {
   }
 
   for (const safeRel of filesToSync) {
-    const rawContent = await fetchUrlText(`${GITHUB_RAW_BASE}/${safeRel}`);
+    const rawBuffer = await fetchUrlBuffer(`${GITHUB_RAW_BASE}/${safeRel}`);
     for (const baseDir of targetDirs) {
       try {
         const resolvedBase = path.resolve(baseDir);
@@ -192,7 +197,7 @@ async function downloadAndApplyOtaUpdate(remoteManifest) {
         if (!fs.existsSync(destFolder)) {
           fs.mkdirSync(destFolder, { recursive: true });
         }
-        fs.writeFileSync(destPath, rawContent, 'utf8');
+        fs.writeFileSync(destPath, rawBuffer);
       } catch (writeErr) {
         console.warn(`Could not write ${safeRel} to ${baseDir}:`, writeErr.message);
       }

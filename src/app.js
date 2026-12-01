@@ -872,10 +872,18 @@ function initWindowControls() {
           }
         }
 
+        const isRecovery =
+          hashParams?.get('type') === 'recovery' || queryParams?.get('type') === 'recovery';
+
         if (sessionUser) {
-          const createdAtMs = sessionUser.created_at ? Date.parse(sessionUser.created_at) : 0;
-          const isNewAccount = createdAtMs > 0 && Date.now() - createdAtMs < 60000;
-          showToast(isNewAccount ? 'Welcome to HoverPad! Account created.' : 'Signed in via Single Sign-On!');
+          if (isRecovery && el.modalResetPassword) {
+            el.resetPasswordError?.classList.add('hidden');
+            setTimeout(() => openModal(el.modalResetPassword), 120);
+          } else {
+            const createdAtMs = sessionUser.created_at ? Date.parse(sessionUser.created_at) : 0;
+            const isNewAccount = createdAtMs > 0 && Date.now() - createdAtMs < 60000;
+            showToast(isNewAccount ? 'Welcome to HoverPad! Account created.' : 'Signed in via Single Sign-On!');
+          }
         }
       } catch (err) {
         if (el.authError) {
@@ -2766,16 +2774,7 @@ async function appendClipboardToActiveNote(fromGlobalHotkey = false) {
 // =====================================================================
 function openModal(modalEl) {
   el.modalOverlay.classList.remove('hidden');
-  [
-    el.modalNewProject,
-    el.modalInviteUser,
-    el.modalJoinProject,
-    el.modalE2eeLock,
-    el.modalSettings,
-    el.modalNoteHistory,
-    el.modalSnippetVars,
-    el.modalLegal
-  ].forEach((m) => m?.classList.add('hidden'));
+  el.modalOverlay.querySelectorAll('.modal-card').forEach((m) => m.classList.add('hidden'));
   modalEl?.classList.remove('hidden');
 }
 
