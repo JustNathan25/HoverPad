@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>HoverPad — Sign In Complete</title>
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="apple-touch-icon" href="assets/icon.png" />
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #121316;
+      --surface-mica: rgba(26, 27, 31, 0.82);
+      --surface-low: #1b1b1f;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --primary: #aac7ff;
+      --primary-solid: #3e90ff;
+      --success: #47e266;
+      --success-bg: rgba(9, 191, 73, 0.14);
+      --error: #ffb4ab;
+      --error-bg: rgba(147, 0, 10, 0.28);
+      --text-main: #e3e2e6;
+      --text-muted: #c0c6d6;
+      --text-dim: #8b91a0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Blueprint & Grid background matching HoverPad website */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at center, rgba(170, 199, 255, 0.09) 1px, transparent 1px),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 24px 24px, 72px 72px, 72px 72px;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(110px);
+      opacity: 0.32;
+      pointer-events: none;
+    }
+
+    .orb-blue {
+      width: 380px;
+      height: 380px;
+      background: #3e90ff;
+      top: -90px;
+      left: 14%;
+    }
+
+    .orb-green {
+      width: 340px;
+      height: 340px;
+      background: #09bf49;
+      bottom: -100px;
+      right: 16%;
+      opacity: 0.22;
+    }
+
+    .orb-error {
+      background: #ef4444;
+    }
+
+    .hud-modal {
+      position: relative;
+      z-index: 10;
+      width: min(440px, calc(100vw - 32px));
+      background: var(--surface-mica);
+      backdrop-filter: blur(48px) saturate(165%);
+      -webkit-backdrop-filter: blur(48px) saturate(165%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 32px 28px 26px;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .brand-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 22px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+    }
+
+    .brand-bar img {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+    }
+
+    .status-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 9999px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--success-bg);
+      border: 1px solid rgba(71, 226, 102, 0.38);
+      color: var(--success);
+      box-shadow: 0 0 36px rgba(9, 191, 73, 0.25);
+    }
+
+    .status-ring.is-error {
+      background: var(--error-bg);
+      border-color: rgba(255, 180, 171, 0.38);
+      color: var(--error);
+      box-shadow: 0 0 36px rgba(239, 68, 68, 0.22);
+    }
+
+    .status-ring .material-symbols-outlined {
+      font-size: 34px;
+      font-variation-settings: 'FILL' 1, 'wght' 500;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: rgba(13, 14, 17, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--primary);
+      margin-bottom: 22px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: pulse 1.6s infinite;
+    }
+
+    .pulse-dot.is-error {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3e90ff 0%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(62, 144, 255, 0.32);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #529dff 0%, #3b82f6 100%);
+      box-shadow: 0 10px 28px rgba(62, 144, 255, 0.44);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .footnote {
+      margin-top: 18px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="orb orb-blue"></div>
+  <div class="orb orb-green" id="orb-accent"></div>
+
+  <main class="hud-modal" role="dialog" aria-labelledby="auth-title">
+    <div class="brand-bar">
+      <img src="assets/icon.png" alt="HoverPad" />
+      <span>HoverPad Desktop</span>
+    </div>
+
+    <div class="status-ring" id="status-ring">
+      <span class="material-symbols-outlined" id="status-icon">check_circle</span>
+    </div>
+
+    <h1 id="auth-title">Successfully Signed In!</h1>
+    <p class="subtitle" id="auth-subtitle">
+      Your account is verified and ready. Opening HoverPad Desktop to sync your workspaces and floating notes.
+    </p>
+
+    <div class="status-pill" id="status-pill">
+      <span class="pulse-dot" id="pulse-dot"></span>
+      <span id="status-code-text">handoff://hoverpad-desktop</span>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary" id="btn-open-app" href="hoverpad://auth/callback">
+        <span class="material-symbols-outlined" style="font-size:18px;">open_in_new</span>
+        <span>Open HoverPad</span>
+      </a>
+      <button type="button" class="btn btn-secondary" id="btn-close-tab">
+        Close This Tab
+      </button>
+    </div>
+
+    <div class="footnote">
+      <span class="material-symbols-outlined" style="font-size:14px;">verified_user</span>
+      <span id="footnote-text">You can safely close this tab once HoverPad opens.</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const rawHash = window.location.hash || '';
+      const rawSearch = window.location.search || '';
+      const hashParams = new URLSearchParams(rawHash.replace(/^#/, ''));
+      const queryParams = new URLSearchParams(rawSearch.replace(/^\?/, ''));
+
+      const oauthError =
+        hashParams.get('error_description') ||
+        queryParams.get('error_description') ||
+        hashParams.get('error') ||
+        queryParams.get('error');
+
+      const hasSessionPayload =
+        Boolean(hashParams.get('access_token')) || Boolean(queryParams.get('code'));
+
+      const deepLinkUrl = 'hoverpad://auth/callback' + rawSearch + rawHash;
+
+      const statusRing = document.getElementById('status-ring');
+      const statusIcon = document.getElementById('status-icon');
+      const authTitle = document.getElementById('auth-title');
+      const authSubtitle = document.getElementById('auth-subtitle');
+      const statusCodeText = document.getElementById('status-code-text');
+      const pulseDot = document.getElementById('pulse-dot');
+      const orbAccent = document.getElementById('orb-accent');
+      const btnOpenApp = document.getElementById('btn-open-app');
+      const btnCloseTab = document.getElementById('btn-close-tab');
+      const footnoteText = document.getElementById('footnote-text');
+
+      btnOpenApp.href = deepLinkUrl;
+
+      if (oauthError) {
+        statusRing.classList.add('is-error');
+        pulseDot.classList.add('is-error');
+        orbAccent.classList.add('orb-error');
+        statusIcon.textContent = 'error';
+        authTitle.textContent = 'Sign-In Could Not Complete';
+        authSubtitle.textContent = oauthError;
+        statusCodeText.textContent = 'auth://error-returned';
+        footnoteText.textContent = 'Return to HoverPad and try signing in again.';
+      } else if (hasSessionPayload) {
+        statusCodeText.textContent = 'session://verified-opening-hoverpad';
+        // Scrub tokens from browser address bar immediately after capturing deepLinkUrl
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        // Launch HoverPad desktop automatically after the popup animates in
+        setTimeout(function () {
+          window.location.href = deepLinkUrl;
+        }, 450);
+      } else {
+        statusCodeText.textContent = 'auth://ready';
+      }
+
+      btnCloseTab.addEventListener('click', function () {
+        window.close();
+        footnoteText.textContent = 'Tab close blocked by browser — you can close it manually.';
+      });
+    })();
+  </script>
+</body>
+</html>

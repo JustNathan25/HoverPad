@@ -1,7 +1,10 @@
 const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, globalShortcut } = require('electron');
+const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
+
+app.setName('HoverPad');
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main';
 const LOCAL_VERSION_FILE = path.join(__dirname, 'version.json');
@@ -290,6 +293,20 @@ if (process.defaultApp) {
   }
 } else {
   app.setAsDefaultProtocolClient('hoverpad');
+}
+
+// Brand the Windows hoverpad:// protocol registry entry as "HoverPad" instead of "Electron"
+if (process.platform === 'win32') {
+  const iconPath = path.join(__dirname, 'assets', 'icon.ico');
+  const regCommands = [
+    ['add', 'HKCU\\Software\\Classes\\hoverpad', '/ve', '/t', 'REG_SZ', '/d', 'URL:HoverPad', '/f'],
+    ['add', 'HKCU\\Software\\Classes\\hoverpad\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', `${iconPath},0`, '/f'],
+    ['add', 'HKCU\\Software\\Classes\\hoverpad\\Application', '/v', 'ApplicationName', '/t', 'REG_SZ', '/d', 'HoverPad', '/f'],
+    ['add', 'HKCU\\Software\\Classes\\hoverpad\\shell\\open', '/v', 'FriendlyAppName', '/t', 'REG_SZ', '/d', 'HoverPad', '/f']
+  ];
+  for (const args of regCommands) {
+    execFile('reg.exe', args, { windowsHide: true }, () => {});
+  }
 }
 
 function hardenBrowserWindow(win) {

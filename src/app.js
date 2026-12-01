@@ -300,8 +300,18 @@ function formatTimeAgo(isoString) {
 
 function getDisplayName() {
   if (state.profile && state.profile.display_name) return state.profile.display_name;
-  if (state.user && state.user.user_metadata && state.user.user_metadata.display_name) {
-    return state.user.user_metadata.display_name;
+  const meta = state.user?.user_metadata;
+  if (meta) {
+    const oauthName =
+      meta.display_name ||
+      meta.custom_claims?.global_name ||
+      meta.full_name ||
+      meta.name ||
+      meta.user_name ||
+      meta.preferred_username;
+    if (oauthName && String(oauthName).trim()) {
+      return String(oauthName).trim();
+    }
   }
   if (state.user && state.user.email) return state.user.email.split('@')[0];
   return 'User';
@@ -801,28 +811,55 @@ function initWindowControls() {
       try {
         const hashIdx = urlStr.indexOf('#');
         const queryIdx = urlStr.indexOf('?');
-        if (hashIdx !== -1) {
-          const params = new URLSearchParams(urlStr.slice(hashIdx + 1));
-          const accessToken = params.get('access_token');
-          const refreshToken = params.get('refresh_token');
+        const hashParams = hashIdx !== -1 ? new URLSearchParams(urlStr.slice(hashIdx + 1)) : null;
+        const queryParams =
+          queryIdx !== -1
+            ? new URLSearchParams(
+                urlStr.slice(queryIdx + 1, hashIdx !== -1 && hashIdx > queryIdx ? hashIdx : undefined)
+              )
+            : null;
+
+        const oauthError =
+          hashParams?.get('error_description') ||
+          queryParams?.get('error_description') ||
+          hashParams?.get('error') ||
+          queryParams?.get('error');
+        if (oauthError) {
+          throw new Error(oauthError);
+        }
+
+        let sessionUser = null;
+        if (hashParams) {
+          const accessToken = hashParams.get('access_token');
+          const refreshToken = hashParams.get('refresh_token');
           if (accessToken && refreshToken) {
-            const { error } = await supabaseClient.auth.setSession({
+            const { data, error } = await supabaseClient.auth.setSession({
               access_token: accessToken,
               refresh_token: refreshToken
             });
             if (error) throw error;
-            showToast('Signed in via Single Sign-On!');
-          }
-        } else if (queryIdx !== -1) {
-          const params = new URLSearchParams(urlStr.slice(queryIdx + 1));
-          const code = params.get('code');
-          if (code) {
-            const { error } = await supabaseClient.auth.exchangeCodeForSession(code);
-            if (error) throw error;
-            showToast('Signed in via Single Sign-On!');
+            sessionUser = data?.user || data?.session?.user || null;
           }
         }
+        if (!sessionUser && queryParams) {
+          const code = queryParams.get('code');
+          if (code) {
+            const { data, error } = await supabaseClient.auth.exchangeCodeForSession(code);
+            if (error) throw error;
+            sessionUser = data?.user || data?.session?.user || null;
+          }
+        }
+
+        if (sessionUser) {
+          const createdAtMs = sessionUser.created_at ? Date.parse(sessionUser.created_at) : 0;
+          const isNewAccount = createdAtMs > 0 && Date.now() - createdAtMs < 60000;
+          showToast(isNewAccount ? 'Welcome to HoverPad! Account created.' : 'Signed in via Single Sign-On!');
+        }
       } catch (err) {
+        if (el.authError) {
+          el.authError.textContent = err.message || 'OAuth authentication failed.';
+          el.authError.classList.remove('hidden');
+        }
         showToast(`OAuth callback error: ${err.message}`, false);
       }
     });
@@ -981,26 +1018,101 @@ function initAuthHandlers() {
     if (type === 'privacy') {
       el.legalModalTitle.textContent = 'Privacy Policy';
       el.legalModalBody.innerHTML = `
-        <h4>1. Data We Collect</h4>
-        <p>HoverPad stores your email address, display name, workspaces, and notes in Supabase so they can sync across your devices and collaborators.</p>
-        <h4>2. Encryption &amp; Security</h4>
-        <p>Notes locked with End-to-End Encryption (AES-256-GCM) are encrypted locally on your device before syncing. Your encryption passphrase is never sent to or stored on our servers.</p>
-        <h4>3. Local Storage &amp; Sign-Out</h4>
-        <p>Cached offline notes are wiped from local storage automatically whenever you sign out.</p>
-        <h4>4. Access Control</h4>
-        <p>Workspace data is protected by Row-Level Security (RLS) and is only accessible to you and members you invite.</p>
+        <div class="legal-meta"><strong>Effective Date:</strong> December 2, 2026 &nbsp;&bull;&nbsp; <strong>Applies to:</strong> HoverPad Desktop &amp; Web Applications</div>
+        <p>This Privacy Policy explains how HoverPad ("HoverPad," "we," "us," or "our") collects, uses, stores, and protects information when you access or use the HoverPad desktop application, web application, and related synchronization services (collectively, the "Service"). By accessing or using the Service, you acknowledge and agree to the practices described in this Privacy Policy.</p>
+
+        <h4>1. Information We Collect</h4>
+        <ul>
+          <li><strong>Account &amp; Authentication Information:</strong> When you register with email and password or authenticate via a third-party OAuth / Single Sign-On provider (such as Discord or GitHub), we collect your email address, display name or username, unique user identifier, and authentication metadata provided by that provider.</li>
+          <li><strong>User Content &amp; Workspace Data:</strong> We store the workspaces, notes, titles, revision history, collaborator memberships, and invite codes you create or upload so that they synchronize across your authorized devices and collaborators.</li>
+          <li><strong>Local Device &amp; Preference Data:</strong> Settings such as theme selection, secret-masking preferences, clipboard auto-clear toggles, window positions, and temporary offline caches are stored locally on your device.</li>
+          <li><strong>Technical &amp; Diagnostic Metadata:</strong> Standard connection metadata (such as timestamps, sync states, and app version checks against GitHub) may be processed to maintain service reliability, security, and Over-the-Air (OTA) updates.</li>
+        </ul>
+
+        <h4>2. How We Use Your Information</h4>
+        <p>We process your information strictly to: (a) create, authenticate, and manage your account; (b) synchronize notes, snippets, and collaborative workspaces in real time; (c) enforce workspace access permissions and Row-Level Security (RLS); (d) deliver security patches and software updates; (e) prevent fraud, abuse, or unauthorized access; and (f) comply with applicable legal obligations.</p>
+
+        <h4>3. Client-Side AES-256-GCM End-to-End Encryption</h4>
+        <p>Notes locked with HoverPad's End-to-End Encryption ("E2EE") are encrypted locally on your device using AES-256-GCM via the Web Crypto API before transmission. Your encryption passphrase is never transmitted to, logged by, or stored on HoverPad or Supabase servers. Accordingly, HoverPad cannot decrypt, view, or recover E2EE-locked notes if you lose or forget your passphrase.</p>
+
+        <h4>4. Local Storage, Clipboard Handling &amp; Sign-Out</h4>
+        <p>To support offline access, HoverPad temporarily caches workspace metadata and notes in local browser/application storage. When you sign out, HoverPad automatically clears cached offline notes and pending sync queues from local storage. Clipboard read/write operations occur solely on your device in response to your explicit actions or configured hotkeys.</p>
+
+        <h4>5. Third-Party Subprocessors &amp; Data Sharing</h4>
+        <p>We do <strong>not</strong> sell, rent, or trade your personal information to third parties. We rely on trusted infrastructure providers to operate the Service:</p>
+        <ul>
+          <li><strong>Supabase:</strong> Provides cloud authentication, PostgreSQL database hosting, Row-Level Security enforcement, and real-time synchronization.</li>
+          <li><strong>OAuth Identity Providers (e.g., Discord, GitHub):</strong> Used solely when you elect to sign in or create an account via third-party SSO, governed by each provider's respective privacy policy.</li>
+          <li><strong>GitHub:</strong> Used to host release manifests and Over-the-Air (OTA) application update files.</li>
+        </ul>
+        <p>We may also disclose information if required to do so by law, subpoena, court order, or to protect the rights, safety, and security of HoverPad, our users, or the public.</p>
+
+        <h4>6. Data Security &amp; Access Control</h4>
+        <p>Workspace records are protected using transport-layer encryption (TLS/HTTPS) and PostgreSQL Row-Level Security (RLS) policies designed to restrict access to you and workspace members you explicitly authorize. However, no electronic transmission or storage system is 100% secure, and we cannot guarantee absolute security.</p>
+
+        <h4>7. Data Retention &amp; Deletion</h4>
+        <p>We retain your account and workspace data for as long as your account remains active or as needed to provide the Service. You may delete notes, leave or delete workspaces, or request deletion of your account data at any time, subject to reasonable technical backup cycles and legal retention obligations.</p>
+
+        <h4>8. Your Privacy Rights</h4>
+        <p>Depending on your jurisdiction (including under the GDPR, UK GDPR, CCPA/CPRA, or equivalent data protection laws), you may have the right to access, correct, export, or request deletion of your personal data, or to object to or restrict certain processing. You may exercise these rights through the in-app settings or by contacting the HoverPad maintainers.</p>
+
+        <h4>9. Children's Privacy</h4>
+        <p>The Service is not directed to children under the age of 13 (or 16 where required by local law), and we do not knowingly collect personal data from children. If you believe a child has provided personal data to HoverPad, please notify us promptly so we can delete it.</p>
+
+        <h4>10. Changes to This Policy</h4>
+        <p>We may update this Privacy Policy periodically. Material changes will be reflected by updating the Effective Date above. Continued use of the Service after any update constitutes acceptance of the revised Privacy Policy.</p>
       `;
     } else {
-      el.legalModalTitle.textContent = 'Terms of Service';
+      el.legalModalTitle.textContent = 'Terms of Service & User Agreement';
       el.legalModalBody.innerHTML = `
-        <h4>1. Acceptable Use</h4>
-        <p>You are responsible for the notes, snippets, and invite links you create or share in HoverPad. Do not use HoverPad to store or distribute illegal or malicious content.</p>
-        <h4>2. Account Security</h4>
-        <p>Keep your login credentials and workspace invite codes confidential. Rotate your workspace invite code if you believe it has been shared unintentionally.</p>
-        <h4>3. Encrypted Notes</h4>
-        <p>Because AES-256 E2EE passphrases are never stored on our servers, forgotten passphrases cannot be recovered.</p>
-        <h4>4. Service Availability</h4>
-        <p>HoverPad is provided as-is. Always keep backups of critical data.</p>
+        <div class="legal-meta"><strong>Effective Date:</strong> December 2, 2026 &nbsp;&bull;&nbsp; <strong>Binding Legal Agreement</strong></div>
+        <p>PLEASE READ THESE TERMS OF SERVICE ("TERMS") CAREFULLY BEFORE ACCESSING OR USING HOVERPAD. BY CREATING AN ACCOUNT, AUTHENTICATING VIA EMAIL OR THIRD-PARTY OAUTH (INCLUDING DISCORD OR GITHUB), DOWNLOADING, OR USING THE HOVERPAD DESKTOP OR WEB APPLICATION (COLLECTIVELY, THE "SERVICE"), YOU AGREE TO BE LEGALLY BOUND BY THESE TERMS AND OUR PRIVACY POLICY. IF YOU DO NOT AGREE TO ALL OF THESE TERMS, DO NOT ACCESS OR USE THE SERVICE.</p>
+
+        <h4>1. Eligibility &amp; Account Registration</h4>
+        <p>You represent and warrant that you are at least 13 years of age (or the minimum age of digital consent in your jurisdiction, if higher) and have the legal capacity to enter into this Agreement. If you use the Service on behalf of an organization, you represent that you have authority to bind that organization. You agree to provide accurate registration information and are solely responsible for all activity occurring under your account, whether accessed via email/password or third-party Single Sign-On.</p>
+
+        <h4>2. License Grant &amp; Intellectual Property</h4>
+        <p>Subject to your strict compliance with these Terms, HoverPad grants you a limited, revocable, non-exclusive, non-transferable, non-sublicensable license to install and use the Service for personal or internal business productivity. All rights, title, and interest in and to the Service—including software code, user interface, graphics, trademarks, and documentation—remain the exclusive property of HoverPad and its licensors. You retain ownership of all notes and content you submit ("User Content"), and you grant HoverPad a limited, worldwide, royalty-free license to host, store, transmit, and display your User Content solely as necessary to operate and synchronize the Service for you and your authorized collaborators.</p>
+
+        <h4>3. Acceptable Use &amp; Prohibited Conduct</h4>
+        <p>You are solely responsible for your User Content and conduct. You agree that you will <strong>not</strong> use the Service to:</p>
+        <ul>
+          <li>Store, transmit, or distribute unlawful, infringing, defamatory, harassing, obscene, or malicious content, including malware, phishing kits, or stolen credentials;</li>
+          <li>Violate any applicable local, national, or international law, regulation, or third-party intellectual property, privacy, or contractual right;</li>
+          <li>Attempt to bypass authentication, Row-Level Security (RLS), rate limits, or other security controls, or probe, scan, or reverse engineer the Service except as expressly permitted by law;</li>
+          <li>Store regulated high-risk data—including Protected Health Information (HIPAA), payment cardholder data (PCI-DSS), or government-classified material—as HoverPad is not certified for regulated compliance regimes;</li>
+          <li>Interfere with, overload, or disrupt the integrity or performance of the Service or its underlying infrastructure.</li>
+        </ul>
+
+        <h4>4. Collaborative Workspaces &amp; Invite Codes</h4>
+        <p>HoverPad allows you to share workspaces with others using invite codes or links. You are solely responsible for safeguarding your credentials and workspace invite codes and for managing collaborator permissions. If an invite code is disclosed unintentionally, you must promptly rotate the invite code. HoverPad shall have no liability for any unauthorized access, modification, or disclosure of User Content resulting from shared credentials or invite links.</p>
+
+        <h4>5. End-to-End Encryption (AES-256-GCM) &amp; Zero-Knowledge Risk</h4>
+        <p>HoverPad provides optional client-side AES-256-GCM End-to-End Encryption ("E2EE"). Because encryption and decryption occur exclusively on your device and passphrases are never transmitted to or stored on our servers, <strong>HoverPad cannot reset, recover, or decrypt any E2EE-locked note if you lose or forget your passphrase.</strong> You expressly assume all risk of permanent data loss arising from forgotten passphrases or local device failure.</p>
+
+        <h4>6. Desktop Features, Clipboard &amp; Automatic Updates</h4>
+        <p>The desktop application may interact with your system clipboard, global hotkeys, system tray, always-on-top windows, and Over-the-Air (OTA) updates fetched from GitHub. Clipboard auto-clear and secret masking are convenience features provided on a best-effort basis and do not guarantee protection against third-party clipboard managers, OS-level history, or screen-capture software. You agree to maintain independent backups of all critical data.</p>
+
+        <h4>7. Third-Party Services &amp; OAuth Providers</h4>
+        <p>The Service integrates with third-party platforms including Supabase, Discord, GitHub, and other OAuth providers. Your use of any third-party service is governed solely by that provider's terms and policies. HoverPad does not control and disclaims all responsibility or liability for third-party availability, outages, data handling, or account suspensions.</p>
+
+        <h4>8. Disclaimer of Warranties</h4>
+        <p class="legal-caps">THE SERVICE IS PROVIDED STRICTLY ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS, IMPLIED, OR STATUTORY. TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, HOVERPAD AND ITS DEVELOPERS, CONTRIBUTORS, AND AFFILIATES EXPRESSLY DISCLAIM ALL IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, QUIET ENJOYMENT, ACCURACY, AND NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE SERVICE WILL BE UNINTERRUPTED, TIMELY, SECURE, ERROR-FREE, OR FREE OF DATA LOSS, CORRUPTION, OR UNAUTHORIZED ACCESS.</p>
+
+        <h4>9. Limitation of Liability</h4>
+        <p class="legal-caps">TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL HOVERPAD OR ITS DEVELOPERS, CONTRIBUTORS, OFFICERS, OR AFFILIATES BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, INCLUDING WITHOUT LIMITATION LOSS OF PROFITS, DATA, GOODWILL, BUSINESS INTERRUPTION, OR SYSTEM FAILURE, ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE SERVICE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. TO THE EXTENT LIABILITY CANNOT BE FULLY EXCLUDED UNDER APPLICABLE LAW, HOVERPAD'S TOTAL AGGREGATE LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THESE TERMS OR THE SERVICE SHALL NOT EXCEED THE GREATER OF (A) THE AMOUNT YOU ACTUALLY PAID TO HOVERPAD FOR THE SERVICE IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM, OR (B) FIFTY U.S. DOLLARS ($50.00).</p>
+
+        <h4>10. Indemnification</h4>
+        <p>You agree to defend, indemnify, and hold harmless HoverPad and its developers, contributors, and affiliates from and against any and all third-party claims, demands, liabilities, damages, losses, costs, and expenses (including reasonable attorneys' fees) arising out of or relating to: (a) your User Content; (b) your use or misuse of the Service; (c) your breach of these Terms; or (d) your violation of any applicable law or third-party right.</p>
+
+        <h4>11. Suspension, Termination &amp; Survival</h4>
+        <p>HoverPad reserves the right to suspend, restrict, or terminate your access to the Service immediately, with or without notice, if we reasonably believe you have violated these Terms, created a security risk, or exposed HoverPad or other users to legal liability. You may stop using the Service at any time. Sections 2, 5, 7, 8, 9, 10, 12, and 13 shall survive any termination of these Terms.</p>
+
+        <h4>12. Dispute Resolution, Binding Arbitration &amp; Class Action Waiver</h4>
+        <p>Before filing any formal claim, you agree to first attempt to resolve any dispute informally for at least thirty (30) days by contacting the HoverPad maintainers in writing. To the fullest extent permitted by applicable law, any unresolved dispute arising out of or relating to these Terms or the Service shall be resolved exclusively by final and binding individual arbitration rather than in court, except that either party may bring qualifying individual claims in small-claims court or seek injunctive relief for intellectual property or security misuse. <strong>YOU AND HOVERPAD EXPRESSLY WAIVE ANY RIGHT TO A JURY TRIAL OR TO PARTICIPATE IN A CLASS ACTION, COLLECTIVE ACTION, OR REPRESENTATIVE PROCEEDING.</strong></p>
+
+        <h4>13. General Provisions</h4>
+        <p><strong>Modifications:</strong> We may revise these Terms from time to time by updating the Effective Date; continued use of the Service after changes take effect constitutes binding acceptance. <strong>Force Majeure:</strong> HoverPad shall not be liable for any delay or failure resulting from causes beyond its reasonable control (including internet outages, cloud provider failures, or acts of God). <strong>Severability &amp; Waiver:</strong> If any provision is held unenforceable, the remaining provisions remain in full force and effect, and failure to enforce any right does not constitute a waiver. <strong>Entire Agreement:</strong> These Terms and the Privacy Policy constitute the entire agreement between you and HoverPad regarding the Service.</p>
       `;
     }
     openModal(el.modalLegal);
@@ -1067,7 +1179,7 @@ function initAuthHandlers() {
           throw new Error('Password must be at least 8 characters long.');
         }
         const emailRedirectTo = window.hoverpadDesktop
-          ? 'hoverpad://auth/callback'
+          ? 'https://justnathan25.github.io/HoverPad/auth-callback.html'
           : window.location.origin + window.location.pathname;
         const { data, error } = await supabaseClient.auth.signUp({
           email,
@@ -1143,7 +1255,7 @@ function initAuthHandlers() {
           provider,
           options: {
             redirectTo: window.hoverpadDesktop
-              ? 'hoverpad://auth/callback'
+              ? 'https://justnathan25.github.io/HoverPad/auth-callback.html'
               : window.location.origin + window.location.pathname,
             skipBrowserRedirect: true,
             ...(provider === 'azure' ? { scopes: 'email profile openid' } : {})
@@ -1177,8 +1289,12 @@ function initAuthHandlers() {
 // =====================================================================
 // WORKSPACE DATA: PROFILE, PROJECTS, MEMBERS, NOTES & REALTIME
 // =====================================================================
+let bootstrappingUserId = null;
+
 async function bootstrapAuthenticatedWorkspace() {
   if (!state.user) return;
+  if (bootstrappingUserId === state.user.id) return;
+  bootstrappingUserId = state.user.id;
 
   const fallbackName = getDisplayName();
   const initials = getInitials(fallbackName);
@@ -1222,10 +1338,14 @@ async function bootstrapAuthenticatedWorkspace() {
     // Ignore offline error
   }
 
-  await loadProjects();
-  await checkUrlForJoinInviteCode();
-  subscribeToUserWorkspaceChanges();
-  flushOfflineSyncQueue();
+  try {
+    await loadProjects();
+    await checkUrlForJoinInviteCode();
+    subscribeToUserWorkspaceChanges();
+    flushOfflineSyncQueue();
+  } finally {
+    bootstrappingUserId = null;
+  }
 }
 
 function extractInviteCode(raw) {
@@ -3398,9 +3518,22 @@ function escapeHtml(str) {
     sessionStorage.setItem('hoverpad_pending_join_code', pendingJoin);
   }
 
+  // Surface any OAuth error returned in the web callback URL
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const webOAuthError =
+    hashParams.get('error_description') ||
+    initParams.get('error_description') ||
+    hashParams.get('error') ||
+    initParams.get('error');
+
   initWindowControls();
   initAuthHandlers();
   initWorkspaceHandlers();
+
+  if (webOAuthError && el.authError) {
+    el.authError.textContent = webOAuthError;
+    el.authError.classList.remove('hidden');
+  }
 
   const { data } = await supabaseClient.auth.getSession();
   if (data?.session) {
