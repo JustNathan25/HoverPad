@@ -6,6 +6,14 @@ const https = require('https');
 
 app.setName('HoverPad');
 
+process.on('uncaughtException', (err) => {
+  console.error('[HoverPad Main] Uncaught exception:', err?.stack || err);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[HoverPad Main] Unhandled rejection:', reason);
+});
+
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main';
 const LOCAL_VERSION_FILE = path.join(__dirname, 'version.json');
 

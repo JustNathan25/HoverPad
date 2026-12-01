@@ -751,7 +751,12 @@ window.addEventListener('scroll', () => {
 
   function tick() {
     drawFrame();
-    if (!prefersReducedMotion && !document.hidden) {
+    const settledX = pointer.tx < -9000 || Math.abs(pointer.tx - pointer.x) < 0.08;
+    const settledY = pointer.ty < -9000 || Math.abs(pointer.ty - pointer.y) < 0.08;
+    const settledAlpha = Math.abs(pointer.targetAlpha - pointer.alpha) < 0.004;
+    const isIdle = settledX && settledY && settledAlpha && ripples.length === 0;
+
+    if (!prefersReducedMotion && !document.hidden && !isIdle) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = null;
@@ -776,10 +781,12 @@ window.addEventListener('scroll', () => {
 
   window.addEventListener('pointerleave', () => {
     pointer.targetAlpha = 0;
+    startLoop();
   }, { passive: true });
 
   document.addEventListener('mouseleave', () => {
     pointer.targetAlpha = 0;
+    startLoop();
   }, { passive: true });
 
   window.addEventListener('pointerdown', (e) => {

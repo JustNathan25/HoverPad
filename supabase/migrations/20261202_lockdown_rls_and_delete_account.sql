@@ -13,6 +13,9 @@ DROP POLICY IF EXISTS "Project owners can remove members" ON public.project_memb
 DROP POLICY IF EXISTS "note_revisions_all_access" ON public.note_revisions;
 ALTER TABLE public.note_revisions ENABLE ROW LEVEL SECURITY;
 
+CREATE INDEX IF NOT EXISTS note_revisions_project_id_idx
+  ON public.note_revisions (project_id);
+
 CREATE POLICY "note_revisions_select_member"
   ON public.note_revisions FOR SELECT
   TO authenticated
