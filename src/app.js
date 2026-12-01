@@ -926,10 +926,13 @@ function setAuthTab(mode) {
 }
 
 function enforceProtectedRoute(session) {
+  const avatarDivider = document.getElementById('topbar-avatar-divider');
   if (session && session.user) {
     state.user = session.user;
     el.authView.classList.add('hidden');
     el.workspaceView.classList.remove('hidden');
+    el.topbarUserAvatar?.classList.remove('hidden');
+    avatarDivider?.classList.remove('hidden');
     bootstrapAuthenticatedWorkspace();
   } else {
     state.user = null;
@@ -949,6 +952,9 @@ function enforceProtectedRoute(session) {
       state.userChannel = null;
     }
     state.onlineMemberIds.clear();
+    closeModals();
+    el.topbarUserAvatar?.classList.add('hidden');
+    avatarDivider?.classList.add('hidden');
     el.workspaceView.classList.add('hidden');
     el.authView.classList.remove('hidden');
   }
@@ -2437,6 +2443,7 @@ function syncSettingsThemeButtons() {
 }
 
 function openSettingsModal(initialTab = 'account') {
+  if (!state.user) return;
   if (el.toggleSettingAutoupdate) el.toggleSettingAutoupdate.checked = state.autoUpdate;
   if (el.toggleSettingMaskSecrets) el.toggleSettingMaskSecrets.checked = state.maskSecrets;
   if (el.toggleSettingAutoclearClip) el.toggleSettingAutoclearClip.checked = state.autoClearClipboard;
