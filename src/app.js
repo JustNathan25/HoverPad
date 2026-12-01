@@ -53,6 +53,8 @@ const state = {
   currentVisibleSnippets: [],
   clipboardClearTimeout: null,
   realtimeChannel: null,
+  userChannel: null,
+  onlineMemberIds: new Set(),
   saveTimeout: null,
   typingClearTimeout: null,
   lastTypingBroadcast: 0
@@ -941,6 +943,11 @@ function enforceProtectedRoute(session) {
       supabaseClient.removeChannel(state.realtimeChannel);
       state.realtimeChannel = null;
     }
+    if (state.userChannel) {
+      supabaseClient.removeChannel(state.userChannel);
+      state.userChannel = null;
+    }
+    state.onlineMemberIds.clear();
     el.workspaceView.classList.add('hidden');
     el.authView.classList.remove('hidden');
   }
@@ -1161,14 +1168,53 @@ async function bootstrapAuthenticatedWorkspace() {
 
   await loadProjects();
   await checkUrlForJoinInviteCode();
+  subscribeToUserWorkspaceChanges();
   flushOfflineSyncQueue();
+}
+
+function extractInviteCode(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return '';
+  try {
+    if (/^https?:\/\//i.test(text)) {
+      const url = new URL(text);
+      const param = url.searchParams.get('join') || url.searchParams.get('invite') || '';
+      if (param) return param.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    }
+  } catch (_e) {
+    // Fall through to plain code cleanup
+  }
+  return text.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+}
+
+function subscribeToUserWorkspaceChanges() {
+  if (!state.user?.id) return;
+  if (state.userChannel) {
+    supabaseClient.removeChannel(state.userChannel);
+    state.userChannel = null;
+  }
+  state.userChannel = supabaseClient
+    .channel(`hoverpad-user-${state.user.id}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'project_members',
+        filter: `user_id=eq.${state.user.id}`
+      },
+      () => {
+        loadProjects();
+      }
+    )
+    .subscribe();
 }
 
 async function checkUrlForJoinInviteCode() {
   try {
     const params = new URLSearchParams(window.location.search);
-    const urlJoinCode = (params.get('join') || params.get('invite') || '').trim().toUpperCase();
-    const pendingJoinCode = (sessionStorage.getItem('hoverpad_pending_join_code') || '').trim().toUpperCase();
+    const urlJoinCode = extractInviteCode(params.get('join') || params.get('invite'));
+    const pendingJoinCode = extractInviteCode(sessionStorage.getItem('hoverpad_pending_join_code'));
     const joinCode = urlJoinCode || pendingJoinCode;
     if (!joinCode) return;
 
@@ -1178,8 +1224,8 @@ async function checkUrlForJoinInviteCode() {
       window.history.replaceState({}, document.title, cleanUrl);
     }
 
-    const { data: joinedProjectId, error } = await supabaseClient.rpc('join_project_by_code', {
-      p_invite_code: joinCode
+    const { data: joinedProjectId, error } = await supabaseClient.rpc('join_workspace', {
+      p_code: joinCode
     });
 
     if (error) {
@@ -1187,7 +1233,7 @@ async function checkUrlForJoinInviteCode() {
       return;
     }
 
-    showToast(`Joined workspace via 1-Click Invite Link (${joinCode})!`);
+    showToast(`Joined workspace via invite link (${joinCode})!`);
     await loadProjects(joinedProjectId);
   } catch (_e) {
     // Ignore
@@ -1377,6 +1423,16 @@ function renderMembersList() {
     const name = prof.display_name || (prof.email ? prof.email.split('@')[0] : 'Collaborator');
     const isCurrentUser = m.user_id === state.user?.id;
     const isMemberOwner = m.user_id === currentProject?.owner_id || m.role === 'owner';
+    const isOnline = isCurrentUser || state.onlineMemberIds.has(m.user_id);
+    const statusLabel = isCurrentUser
+      ? 'You'
+      : isMemberOwner
+      ? isOnline
+        ? 'Owner • Online'
+        : 'Owner'
+      : isOnline
+      ? 'Online'
+      : 'Offline';
     const canRemove = (isProjectOwner && !isMemberOwner) || (!isProjectOwner && isCurrentUser);
 
     const row = document.createElement('div');
@@ -1389,7 +1445,7 @@ function renderMembersList() {
         <div class="member-name" title="${escapeHtml(prof.email || '')}">${escapeHtml(name)}</div>
       </div>
       <div style="display:flex;align-items:center;gap:4px;">
-        <span class="member-badge">${isCurrentUser ? 'You' : isMemberOwner ? 'Owner' : 'Online'}</span>
+        <span class="member-badge">${statusLabel}</span>
         ${
           canRemove
             ? `<button type="button" class="member-remove-btn" data-remove-member="${m.id}" title="${isCurrentUser ? 'Leave Workspace' : 'Remove Collaborator'}">
@@ -1848,9 +1904,12 @@ function subscribeToProjectRealtime(projectId) {
     supabaseClient.removeChannel(state.realtimeChannel);
     state.realtimeChannel = null;
   }
+  state.onlineMemberIds.clear();
 
   const channel = supabaseClient
-    .channel(`hoverpad-project-${projectId}`)
+    .channel(`hoverpad-project-${projectId}`, {
+      config: { presence: { key: state.user?.id || 'anon' } }
+    })
     .on(
       'postgres_changes',
       {
@@ -1875,6 +1934,32 @@ function subscribeToProjectRealtime(projectId) {
         loadProjectMembers(projectId);
       }
     )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'projects',
+        filter: `id=eq.${projectId}`
+      },
+      ({ new: updatedProj }) => {
+        if (!updatedProj) return;
+        const idx = state.projects.findIndex((p) => p.id === updatedProj.id);
+        if (idx !== -1) state.projects[idx] = updatedProj;
+        if (state.activeProjectId === updatedProj.id) {
+          el.activeProjectName.textContent = updatedProj.name;
+          el.currentProjectCode.textContent = updatedProj.invite_code || '--------';
+          el.modalInviteCodeDisplay.textContent = updatedProj.invite_code || '--------';
+          el.inviteModalProjectName.textContent = updatedProj.name;
+        }
+        renderProjectsSidebar();
+      }
+    )
+    .on('presence', { event: 'sync' }, () => {
+      const presenceState = channel.presenceState();
+      state.onlineMemberIds = new Set(Object.keys(presenceState));
+      renderMembersList();
+    })
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
       if (!payload || payload.userId === state.user?.id) return;
       if (payload.noteId === state.activeNoteId && el.typingPresencePill) {
@@ -1886,7 +1971,11 @@ function subscribeToProjectRealtime(projectId) {
         }, 2400);
       }
     })
-    .subscribe();
+    .subscribe(async (status) => {
+      if (status === 'SUBSCRIBED' && state.user?.id) {
+        await channel.track({ user_id: state.user.id, name: getDisplayName() });
+      }
+    });
 
   state.realtimeChannel = channel;
 }
@@ -3003,7 +3092,10 @@ function initWorkspaceHandlers() {
   el.btnModalCopyInviteLink?.addEventListener('click', () => {
     const code = el.modalInviteCodeDisplay.textContent;
     if (code && code !== '--------') {
-      const shareUrl = `https://hoverpad.vercel.app/src/index.html?join=${encodeURIComponent(code)}`;
+      const baseUrl = window.location.protocol.startsWith('http')
+        ? `${window.location.origin}${window.location.pathname}`
+        : 'https://hoverpad.vercel.app/src/index.html';
+      const shareUrl = `${baseUrl}?join=${encodeURIComponent(code)}`;
       copyToClipboard(shareUrl, '1-Click Workspace Invite Link');
     }
   });
@@ -3164,25 +3256,35 @@ function initWorkspaceHandlers() {
     await loadProjectMembers(state.activeProjectId);
   });
 
-  // Form: Join Project by Code
+  // Form: Join Project by Code (accepts 8-char code or full invite link)
   el.formJoinProject.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const code = el.joinCodeInput.value.trim().toUpperCase();
-    if (!code) return;
-
-    const { data: joinedProjectId, error } = await supabaseClient.rpc('join_project_by_code', {
-      p_invite_code: code
-    });
-
-    if (error) {
-      showToast(error.message, false);
+    const code = extractInviteCode(el.joinCodeInput.value);
+    if (!code) {
+      showToast('Please enter a workspace code or invite link', false);
       return;
     }
 
-    el.joinCodeInput.value = '';
-    closeModals();
-    showToast('Joined shared workspace!');
-    await loadProjects(joinedProjectId);
+    const submitBtn = el.formJoinProject.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const { data: joinedProjectId, error } = await supabaseClient.rpc('join_workspace', {
+        p_code: code
+      });
+
+      if (error) {
+        showToast(error.message, false);
+        return;
+      }
+
+      el.joinCodeInput.value = '';
+      closeModals();
+      showToast('Joined shared workspace!');
+      await loadProjects(joinedProjectId);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   // Keyboard shortcuts:
