@@ -670,14 +670,10 @@ ipcMain.handle('updater:apply-now', () => {
 });
 
 ipcMain.handle('updater:reload-app', () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.reloadIgnoringCache();
-  }
-  for (const [, win] of pinnedNoteWindows) {
-    if (!win.isDestroyed()) {
-      win.webContents.reloadIgnoringCache();
-    }
-  }
+  saveDesktopStateImmediate();
+  isQuitting = true;
+  app.relaunch();
+  app.exit(0);
   return true;
 });
 

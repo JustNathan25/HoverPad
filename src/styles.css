@@ -930,6 +930,67 @@ body.auth-mode #toast-container {
   display: none !important;
 }
 
+/* Compact "New Update" Pill Button (Visible on both Auth & Workspace screens) */
+.tb-update-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+  animation: updatePillFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.theme-dark .tb-update-pill {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.tb-update-pill:hover {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(16, 185, 129, 0.7);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.22);
+}
+
+.tb-update-pill:active {
+  transform: scale(0.96);
+}
+
+.tb-update-pill:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.update-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+  animation: updateDotPulse 1.8s infinite ease-in-out;
+}
+
+@keyframes updateDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+@keyframes updatePillFadeIn {
+  from { opacity: 0; transform: translateY(-3px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .titlebar-actions {
   display: flex;
   align-items: center;

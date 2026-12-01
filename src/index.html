@@ -48,6 +48,12 @@
     </div>
 
     <div class="titlebar-actions">
+      <!-- Compact "New Update" Pill Button (Shown on Auth & Workspace once silently downloaded) -->
+      <button class="tb-update-pill hidden" id="btn-topbar-update-pill" title="A new HoverPad update is ready — click to restart &amp; update" type="button">
+        <span class="update-pill-dot"></span>
+        <span id="topbar-update-pill-label">New Update</span>
+      </button>
+
       <!-- Theme Switcher: Daylight Light Mode <-> Dark macOS Edition -->
       <button class="tb-btn" id="btn-theme-toggle" title="Switch between Daylight Light Mode and Dark macOS Edition" type="button">
         <span class="material-symbols-outlined tb-icon" id="theme-toggle-icon">light_mode</span>

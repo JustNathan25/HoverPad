@@ -91,6 +91,8 @@ const el = {
   btnAuthSubmit: document.getElementById('btn-auth-submit'),
 
   // Window & Theme Controls
+  btnTopbarUpdatePill: document.getElementById('btn-topbar-update-pill'),
+  topbarUpdatePillLabel: document.getElementById('topbar-update-pill-label'),
   floatingNotesCountBadge: document.getElementById('floating-notes-count-badge'),
   floatingNotesCountLabel: document.getElementById('floating-notes-count-label'),
   btnThemeToggle: document.getElementById('btn-theme-toggle'),
@@ -720,6 +722,10 @@ function initWindowControls() {
     if (!document.body.classList.contains('auth-mode')) {
       showToast(`Switched to ${nextTheme === 'light' ? 'Daylight Light' : 'macOS Dark'} theme`);
     }
+  });
+
+  el.btnTopbarUpdatePill?.addEventListener('click', () => {
+    applyPendingUpdateAndReload();
   });
 
   if (window.hoverpadDesktop) {
@@ -2799,13 +2805,35 @@ function renderNotificationCenter() {
   });
 }
 
+function syncTopbarUpdatePill() {
+  if (!el.btnTopbarUpdatePill) return;
+  const m = state.pendingUpdateManifest;
+  if (!m) {
+    el.btnTopbarUpdatePill.classList.add('hidden');
+    el.btnTopbarUpdatePill.disabled = false;
+    return;
+  }
+  el.btnTopbarUpdatePill.classList.remove('hidden');
+  el.btnTopbarUpdatePill.title = state.updateReadyToReload
+    ? `HoverPad v${m.version} is downloaded — click to restart & update`
+    : `HoverPad v${m.version} is available — click to download & restart`;
+  if (el.topbarUpdatePillLabel) {
+    el.topbarUpdatePillLabel.textContent = 'New Update';
+  }
+}
+
 async function applyPendingUpdateAndReload() {
+  if (el.btnTopbarUpdatePill) el.btnTopbarUpdatePill.disabled = true;
+  if (el.topbarUpdatePillLabel) {
+    el.topbarUpdatePillLabel.textContent = state.updateReadyToReload ? 'Restarting...' : 'Updating...';
+  }
   await flushPendingNoteSaveImmediate();
   if (window.hoverpadDesktop) {
     if (!state.updateReadyToReload) {
       if (el.btnNotifApplyUpdate) el.btnNotifApplyUpdate.disabled = true;
       if (el.btnNotifApplyLabel) el.btnNotifApplyLabel.textContent = 'Downloading update...';
       await window.hoverpadDesktop.applyUpdateNow();
+      if (el.topbarUpdatePillLabel) el.topbarUpdatePillLabel.textContent = 'Restarting...';
     }
     state.pendingUpdateManifest = null;
     state.updateReadyToReload = false;
@@ -2823,16 +2851,17 @@ function handleUpdaterStatusPayload(payload) {
   }
 
   if (payload.status === 'downloading' && payload.remoteManifest) {
-    showToast(`Auto-downloading HoverPad v${payload.remoteManifest.version}...`);
+    // Download silently in the background; show the "New Update" pill once ready
   } else if (payload.status === 'downloaded' && payload.remoteManifest) {
     const m = payload.remoteManifest;
     state.pendingUpdateManifest = m;
     state.updateReadyToReload = true;
+    syncTopbarUpdatePill();
     pushNotification({
       id: `update-ready-${m.version}`,
       title: `Update v${m.version} Downloaded Automatically`,
       icon: 'system_update_alt',
-      body: m.title || `HoverPad v${m.version} has been downloaded over-the-air. Click Reload Now above to activate it.`,
+      body: m.title || `HoverPad v${m.version} has been downloaded over-the-air. Click Restart & Update to activate it.`,
       bullets: Array.isArray(m.notes) ? m.notes : [],
       unread: true
     });
@@ -2840,6 +2869,7 @@ function handleUpdaterStatusPayload(payload) {
     const m = payload.remoteManifest;
     state.pendingUpdateManifest = m;
     state.updateReadyToReload = false;
+    syncTopbarUpdatePill();
     pushNotification({
       id: `update-avail-${m.version}`,
       title: `New Update Available: v${m.version}`,
