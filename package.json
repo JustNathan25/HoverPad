@@ -38,7 +38,7 @@
         }
       ],
       "icon": "assets/icon.ico",
-      "signAndEditExecutable": true
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
@@ -46,7 +46,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "HoverPad",
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "artifactName": "HoverPad-Setup.exe"
     },
     "portable": {
       "artifactName": "HoverPad-Portable-${version}.exe"
