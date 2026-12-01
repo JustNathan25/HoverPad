@@ -24,7 +24,6 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 // Application State
 const state = {
   user: null,
-  isGuestMode: false,
   profile: null,
   authMode: 'signin', // 'signin' | 'signup'
   theme: localStorage.getItem('hoverpad_theme') || 'light', // 'light' | 'dark'
@@ -81,7 +80,6 @@ const el = {
   authPassword: document.getElementById('auth-password'),
   authError: document.getElementById('auth-error'),
   btnAuthSubmit: document.getElementById('btn-auth-submit'),
-  btnGuestSignin: document.getElementById('btn-guest-signin'),
 
   // Window & Theme Controls
   floatingNotesCountBadge: document.getElementById('floating-notes-count-badge'),
@@ -965,38 +963,38 @@ function isValidUuid(str) {
   );
 }
 
-function createLocalGuestSession() {
-  let savedGuestId = localStorage.getItem('hoverpad_guest_uid');
-  if (!isValidUuid(savedGuestId)) {
-    savedGuestId = generateClientUuid();
-    localStorage.setItem('hoverpad_guest_uid', savedGuestId);
-  }
-  const savedGuestName =
-    localStorage.getItem('hoverpad_guest_name') ||
-    `Guest ${savedGuestId.slice(0, 4).toUpperCase()}`;
-  localStorage.setItem('hoverpad_guest_name', savedGuestName);
-  localStorage.setItem('hoverpad_guest_active', 'true');
-  state.isGuestMode = true;
-  return {
-    user: {
-      id: savedGuestId,
-      email: `guest-${savedGuestId.slice(0, 6)}@hoverpad.app`,
-      user_metadata: { display_name: savedGuestName }
-    }
-  };
-}
-
 function initAuthHandlers() {
   el.tabSignin.addEventListener('click', () => setAuthTab('signin'));
   el.tabSignup.addEventListener('click', () => setAuthTab('signup'));
 
-  // Continue as Guest Handler (Creates a cloud-enabled Guest collaborator profile)
-  el.btnGuestSignin?.addEventListener('click', async () => {
-    el.authError.classList.add('hidden');
-    const guestSession = createLocalGuestSession();
-    enforceProtectedRoute(guestSession);
-    showToast('Entered Cloud Guest Workspace — ready to collaborate & join invite codes!');
-  });
+  // Clear any legacy local guest state
+  localStorage.removeItem('hoverpad_guest_active');
+  localStorage.removeItem('hoverpad_guest_uid');
+  localStorage.removeItem('hoverpad_guest_name');
+
+  // Hide OAuth buttons that are not enabled in Supabase Auth settings
+  fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((settings) => {
+      if (!settings?.external) return;
+      const buttons = document.querySelectorAll('[data-oauth-provider]');
+      let visibleCount = 0;
+      buttons.forEach((btn) => {
+        const provider = btn.dataset.oauthProvider;
+        const enabled = settings.external[provider] === true;
+        btn.classList.toggle('hidden', !enabled);
+        if (enabled) visibleCount += 1;
+      });
+      const oauthRow = document.querySelector('.oauth-logo-row');
+      const oauthDivider = document.querySelector('.oauth-divider');
+      if (oauthRow) oauthRow.classList.toggle('hidden', visibleCount === 0);
+      if (oauthDivider) oauthDivider.classList.toggle('hidden', visibleCount === 0);
+    })
+    .catch(() => {
+      // Ignore offline error; keep buttons visible
+    });
 
   el.authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1011,10 +1009,14 @@ function initAuthHandlers() {
 
     try {
       if (state.authMode === 'signup') {
+        const emailRedirectTo = window.hoverpadDesktop
+          ? 'hoverpad://auth/callback'
+          : window.location.origin + window.location.pathname;
         const { data, error } = await supabaseClient.auth.signUp({
           email,
           password,
           options: {
+            emailRedirectTo,
             data: { display_name: displayName }
           }
         });
@@ -1044,13 +1046,6 @@ function initAuthHandlers() {
 
   el.btnSignout.addEventListener('click', async () => {
     await flushPendingNoteSaveImmediate();
-    if (state.isGuestMode) {
-      state.isGuestMode = false;
-      localStorage.removeItem('hoverpad_guest_active');
-      enforceProtectedRoute(null);
-      showToast('Exited Guest Workspace');
-      return;
-    }
     await supabaseClient.auth.signOut();
     showToast('Signed out');
   });
@@ -1109,11 +1104,7 @@ function initAuthHandlers() {
 
   supabaseClient.auth.onAuthStateChange((_event, session) => {
     if (session?.user) {
-      state.isGuestMode = false;
-      localStorage.removeItem('hoverpad_guest_active');
       enforceProtectedRoute(session);
-    } else if (localStorage.getItem('hoverpad_guest_active') === 'true') {
-      enforceProtectedRoute(createLocalGuestSession());
     } else {
       enforceProtectedRoute(null);
     }
@@ -1146,7 +1137,7 @@ async function bootstrapAuthenticatedWorkspace() {
         .upsert(
           {
             id: state.user.id,
-            email: state.user.email || `guest-${state.user.id.slice(0, 6)}@hoverpad.app`,
+            email: state.user.email || '',
             display_name: fallbackName
           },
           { onConflict: 'id' }
@@ -1176,17 +1167,19 @@ async function bootstrapAuthenticatedWorkspace() {
 async function checkUrlForJoinInviteCode() {
   try {
     const params = new URLSearchParams(window.location.search);
-    const joinCode = (params.get('join') || params.get('invite') || '').trim().toUpperCase();
+    const urlJoinCode = (params.get('join') || params.get('invite') || '').trim().toUpperCase();
+    const pendingJoinCode = (sessionStorage.getItem('hoverpad_pending_join_code') || '').trim().toUpperCase();
+    const joinCode = urlJoinCode || pendingJoinCode;
     if (!joinCode) return;
 
-    // Clean the query param from address bar so refresh doesn't re-run
-    const cleanUrl = window.location.pathname + window.location.hash;
-    window.history.replaceState({}, document.title, cleanUrl);
+    sessionStorage.removeItem('hoverpad_pending_join_code');
+    if (urlJoinCode) {
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
 
     const { data: joinedProjectId, error } = await supabaseClient.rpc('join_project_by_code', {
-      p_invite_code: joinCode,
-      p_guest_id: isValidUuid(state.user?.id) ? state.user.id : null,
-      p_guest_name: getDisplayName()
+      p_invite_code: joinCode
     });
 
     if (error) {
@@ -1202,42 +1195,10 @@ async function checkUrlForJoinInviteCode() {
 }
 
 async function loadProjects(preferredProjectId = null) {
-  let projects = null;
-  let error = null;
-
-  if (state.isGuestMode && isValidUuid(state.user?.id)) {
-    // Load projects where this guest user is either the owner or a project_member
-    const { data: memberRows } = await supabaseClient
-      .from('project_members')
-      .select('project_id')
-      .eq('user_id', state.user.id);
-
-    const memberProjectIds = (memberRows || []).map((r) => r.project_id);
-    if (memberProjectIds.length > 0) {
-      const res = await supabaseClient
-        .from('projects')
-        .select('*')
-        .in('id', memberProjectIds)
-        .order('created_at', { ascending: true });
-      projects = res.data;
-      error = res.error;
-    } else {
-      const res = await supabaseClient
-        .from('projects')
-        .select('*')
-        .eq('owner_id', state.user.id)
-        .order('created_at', { ascending: true });
-      projects = res.data;
-      error = res.error;
-    }
-  } else {
-    const res = await supabaseClient
-      .from('projects')
-      .select('*')
-      .order('created_at', { ascending: true });
-    projects = res.data;
-    error = res.error;
-  }
+  const { data: projects, error } = await supabaseClient
+    .from('projects')
+    .select('*')
+    .order('created_at', { ascending: true });
 
   if (error) {
     const cached = getOfflineSnapshot();
@@ -3210,9 +3171,7 @@ function initWorkspaceHandlers() {
     if (!code) return;
 
     const { data: joinedProjectId, error } = await supabaseClient.rpc('join_project_by_code', {
-      p_invite_code: code,
-      p_guest_id: isValidUuid(state.user?.id) ? state.user.id : null,
-      p_guest_name: getDisplayName()
+      p_invite_code: code
     });
 
     if (error) {
@@ -3220,6 +3179,7 @@ function initWorkspaceHandlers() {
       return;
     }
 
+    el.joinCodeInput.value = '';
     closeModals();
     showToast('Joined shared workspace!');
     await loadProjects(joinedProjectId);
@@ -3272,6 +3232,13 @@ function escapeHtml(str) {
 // INITIALIZE APPLICATION
 // =====================================================================
 (async function initApp() {
+  // Preserve any ?join= or ?invite= code across auth sign-in/sign-up
+  const initParams = new URLSearchParams(window.location.search);
+  const pendingJoin = (initParams.get('join') || initParams.get('invite') || '').trim().toUpperCase();
+  if (pendingJoin) {
+    sessionStorage.setItem('hoverpad_pending_join_code', pendingJoin);
+  }
+
   initWindowControls();
   initAuthHandlers();
   initWorkspaceHandlers();
@@ -3279,8 +3246,6 @@ function escapeHtml(str) {
   const { data } = await supabaseClient.auth.getSession();
   if (data?.session) {
     enforceProtectedRoute(data.session);
-  } else if (localStorage.getItem('hoverpad_guest_active') === 'true') {
-    enforceProtectedRoute(createLocalGuestSession());
   } else {
     enforceProtectedRoute(null);
   }
