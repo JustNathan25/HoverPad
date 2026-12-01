@@ -929,6 +929,7 @@ function enforceProtectedRoute(session) {
   const avatarDivider = document.getElementById('topbar-avatar-divider');
   if (session && session.user) {
     state.user = session.user;
+    document.body.classList.remove('auth-mode');
     el.authView.classList.add('hidden');
     el.workspaceView.classList.remove('hidden');
     el.topbarUserAvatar?.classList.remove('hidden');
@@ -953,6 +954,8 @@ function enforceProtectedRoute(session) {
     }
     state.onlineMemberIds.clear();
     closeModals();
+    el.notifCenterDropdown?.classList.add('hidden');
+    document.body.classList.add('auth-mode');
     el.topbarUserAvatar?.classList.add('hidden');
     avatarDivider?.classList.add('hidden');
     el.workspaceView.classList.add('hidden');
