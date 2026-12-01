@@ -114,6 +114,7 @@ const el = {
   currentUserEmail: document.getElementById('current-user-email'),
   btnOpenSettings: document.getElementById('btn-open-settings'),
   btnSignout: document.getElementById('btn-signout'),
+  btnSettingsSignout: document.getElementById('btn-settings-signout'),
 
   // Middle Pane: Notes List
   activeProjectName: document.getElementById('active-project-name'),
@@ -1051,11 +1052,15 @@ function initAuthHandlers() {
     }
   });
 
-  el.btnSignout.addEventListener('click', async () => {
+  async function handleSignOut() {
     await flushPendingNoteSaveImmediate();
+    closeModals();
     await supabaseClient.auth.signOut();
     showToast('Signed out');
-  });
+  }
+
+  el.btnSignout?.addEventListener('click', handleSignOut);
+  el.btnSettingsSignout?.addEventListener('click', handleSignOut);
 
   const OAUTH_LABELS = {
     google: 'Google',
