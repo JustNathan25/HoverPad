@@ -155,6 +155,11 @@
           <input type="password" id="auth-password" placeholder="••••••••" required minlength="6" autocomplete="current-password" />
         </div>
 
+        <label class="auth-terms-row hidden" id="group-terms-agreement">
+          <input type="checkbox" id="auth-terms-checkbox" />
+          <span>I agree to the <button type="button" class="auth-link-btn" id="btn-open-terms">Terms of Service</button> and <button type="button" class="auth-link-btn" id="btn-open-privacy">Privacy Policy</button>.</span>
+        </label>
+
         <div id="auth-error" class="auth-error hidden"></div>
 
         <button type="submit" class="btn-primary btn-block" id="btn-auth-submit">
@@ -842,6 +847,18 @@
           </button>
         </div>
       </form>
+    </div>
+
+    <!-- 8. Terms of Service & Privacy Policy Modal -->
+    <div id="modal-legal" class="modal-card hidden" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 id="legal-modal-title">Terms of Service</h3>
+        <button class="modal-close" data-close-modal type="button">&times;</button>
+      </div>
+      <div id="legal-modal-body" class="legal-body"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" data-close-modal>I Understand</button>
+      </div>
     </div>
   </div>
 

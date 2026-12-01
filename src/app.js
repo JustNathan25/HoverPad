@@ -76,6 +76,13 @@ const el = {
   tabSignin: document.getElementById('tab-signin'),
   tabSignup: document.getElementById('tab-signup'),
   groupDisplayName: document.getElementById('group-display-name'),
+  groupTermsAgreement: document.getElementById('group-terms-agreement'),
+  authTermsCheckbox: document.getElementById('auth-terms-checkbox'),
+  btnOpenTerms: document.getElementById('btn-open-terms'),
+  btnOpenPrivacy: document.getElementById('btn-open-privacy'),
+  modalLegal: document.getElementById('modal-legal'),
+  legalModalTitle: document.getElementById('legal-modal-title'),
+  legalModalBody: document.getElementById('legal-modal-body'),
   authForm: document.getElementById('auth-form'),
   authName: document.getElementById('auth-name'),
   authEmail: document.getElementById('auth-email'),
@@ -921,6 +928,10 @@ function setAuthTab(mode) {
   el.tabSignin.classList.toggle('active', mode === 'signin');
   el.tabSignup.classList.toggle('active', mode === 'signup');
   el.groupDisplayName.classList.toggle('hidden', mode === 'signin');
+  el.groupTermsAgreement?.classList.toggle('hidden', mode === 'signin');
+  if (el.authPassword) {
+    el.authPassword.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
+  }
   el.btnAuthSubmit.textContent = mode === 'signin' ? 'Sign In to Workspace' : 'Create Account & Start';
   el.authError.classList.add('hidden');
 }
@@ -995,6 +1006,48 @@ function initAuthHandlers() {
   el.tabSignin.addEventListener('click', () => setAuthTab('signin'));
   el.tabSignup.addEventListener('click', () => setAuthTab('signup'));
 
+  function openLegalModal(type) {
+    if (!el.modalLegal || !el.legalModalTitle || !el.legalModalBody) return;
+    if (type === 'privacy') {
+      el.legalModalTitle.textContent = 'Privacy Policy';
+      el.legalModalBody.innerHTML = `
+        <h4>1. Data We Collect</h4>
+        <p>HoverPad stores your email address, display name, workspaces, and notes in Supabase so they can sync across your devices and collaborators.</p>
+        <h4>2. Encryption &amp; Security</h4>
+        <p>Notes locked with End-to-End Encryption (AES-256-GCM) are encrypted locally on your device before syncing. Your encryption passphrase is never sent to or stored on our servers.</p>
+        <h4>3. Local Storage &amp; Sign-Out</h4>
+        <p>Cached offline notes are wiped from local storage automatically whenever you sign out.</p>
+        <h4>4. Access Control</h4>
+        <p>Workspace data is protected by Row-Level Security (RLS) and is only accessible to you and members you invite.</p>
+      `;
+    } else {
+      el.legalModalTitle.textContent = 'Terms of Service';
+      el.legalModalBody.innerHTML = `
+        <h4>1. Acceptable Use</h4>
+        <p>You are responsible for the notes, snippets, and invite links you create or share in HoverPad. Do not use HoverPad to store or distribute illegal or malicious content.</p>
+        <h4>2. Account Security</h4>
+        <p>Keep your login credentials and workspace invite codes confidential. Rotate your workspace invite code if you believe it has been shared unintentionally.</p>
+        <h4>3. Encrypted Notes</h4>
+        <p>Because AES-256 E2EE passphrases are never stored on our servers, forgotten passphrases cannot be recovered.</p>
+        <h4>4. Service Availability</h4>
+        <p>HoverPad is provided as-is. Always keep backups of critical data.</p>
+      `;
+    }
+    openModal(el.modalLegal);
+  }
+
+  el.btnOpenTerms?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openLegalModal('terms');
+  });
+
+  el.btnOpenPrivacy?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openLegalModal('privacy');
+  });
+
   // Clear any legacy local guest state
   localStorage.removeItem('hoverpad_guest_active');
   localStorage.removeItem('hoverpad_guest_uid');
@@ -1037,6 +1090,9 @@ function initAuthHandlers() {
 
     try {
       if (state.authMode === 'signup') {
+        if (el.authTermsCheckbox && !el.authTermsCheckbox.checked) {
+          throw new Error('Please agree to the Terms of Service and Privacy Policy to create an account.');
+        }
         if (password.length < 8) {
           throw new Error('Password must be at least 8 characters long.');
         }
@@ -2427,7 +2483,8 @@ function openModal(modalEl) {
     el.modalE2eeLock,
     el.modalSettings,
     el.modalNoteHistory,
-    el.modalSnippetVars
+    el.modalSnippetVars,
+    el.modalLegal
   ].forEach((m) => m?.classList.add('hidden'));
   modalEl?.classList.remove('hidden');
 }
