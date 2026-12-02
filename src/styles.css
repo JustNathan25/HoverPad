@@ -3224,6 +3224,30 @@ input[type='range'].macos-slider::-webkit-slider-thumb:hover {
     justify-self: start;
     margin-bottom: 4px;
   }
+
+  .editor-toolbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .tb-update-pill {
+    padding: 0 8px;
+    font-size: 10.5px;
+    height: 24px;
+  }
+
+  .notif-center-dropdown {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    top: 52px;
+  }
+
+  .setting-row-static {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
 }
 
 /* Short Viewport Height Responsiveness (<= 660px tall — e.g. 1366x768 laptops or half-height windows) */

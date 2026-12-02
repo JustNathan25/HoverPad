@@ -344,7 +344,7 @@
             <!-- 2-Pane Mini Workspace Body -->
             <div class="grid grid-cols-12 min-h-[305px] sm:min-h-[320px] bg-[#121318]/90">
               <!-- Left Mini Sidebar (Personal Notes) -->
-              <div class="col-span-4 border-r border-white/10 p-2.5 flex flex-col gap-2 bg-[#16171d]/80">
+              <div class="hidden sm:flex col-span-4 border-r border-white/10 p-2.5 flex-col gap-2 bg-[#16171d]/80">
                 <div class="flex items-center justify-between px-1">
                   <span class="text-[11px] font-semibold text-white/90 truncate">Personal Notes</span>
                   <span class="text-[10px] font-mono text-primary bg-primary/15 px-1.5 py-0.5 rounded">+ New</span>
@@ -376,7 +376,7 @@
               </div>
 
               <!-- Right Mini Editor Pane -->
-              <div class="col-span-8 p-3.5 flex flex-col relative">
+              <div class="col-span-12 sm:col-span-8 p-3.5 flex flex-col relative">
                 <!-- Editor Action Bar -->
                 <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
                   <div class="min-w-0">
@@ -768,7 +768,8 @@
         </div>
 
         <!-- Clean Typographic Comparison Strip -->
-        <div class="reveal-item" id="compare">
+        <div class="reveal-item overflow-x-auto" id="compare">
+          <div class="min-w-[540px]">
           <div class="grid grid-cols-4 pb-3 border-b border-white/15 font-mono text-[10.5px] uppercase tracking-wider text-outline">
             <div>Capability</div>
             <div class="text-primary">HoverPad</div>
@@ -806,6 +807,7 @@
               <div class="text-outline">Closed</div>
               <div class="text-outline">Freemium</div>
             </div>
+          </div>
           </div>
         </div>
       </div>
@@ -967,7 +969,7 @@
   <!-- =========================================================================
        STICKY BOTTOM TELEMETRY DOCK (Scroll Reveal)
        ========================================================================= -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none" id="sticky-bar">
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-20px)] transition-all duration-300 opacity-0 translate-y-6 pointer-events-none" id="sticky-bar">
     <div class="pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-full mica-surface border border-white/15 shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
       <div class="flex items-center gap-2 pr-3 border-r border-white/10 font-mono text-xs">
         <img src="assets/icon.png" alt="HoverPad" style="width:20px;height:20px;border-radius:22%;object-fit:cover;" />
