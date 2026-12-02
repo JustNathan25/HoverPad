@@ -18,6 +18,10 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true
+  },
+  realtime: {
+    params: { eventsPerSecond: 10 },
+    heartbeatIntervalMs: 15000
   }
 });
 
@@ -724,12 +728,21 @@ function initWindowControls() {
   window.addEventListener('online', () => {
     setOnlineStatusIndicator(true);
     showToast('Back online — syncing workspace changes');
-    flushOfflineSyncQueue();
+    reconnectRealtimeAndRefresh();
   });
 
   window.addEventListener('offline', () => {
     setOnlineStatusIndicator(false);
     showToast('Offline Mode — edits cached locally', false);
+  });
+
+  let lastHiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      lastHiddenAt = Date.now();
+    } else if (state.user && navigator.onLine && lastHiddenAt > 0 && Date.now() - lastHiddenAt > 15000) {
+      reconnectRealtimeAndRefresh();
+    }
   });
 
   el.btnThemeToggle.addEventListener('click', () => {
@@ -2283,7 +2296,39 @@ function renderSnippetsQuickCopy(content) {
 // =====================================================================
 // SUPABASE REALTIME COLLABORATION & LIVE TYPING PRESENCE
 // =====================================================================
+let realtimeReconnectTimer = null;
+let realtimeReconnectAttempts = 0;
+
+function clearRealtimeReconnectTimer() {
+  if (realtimeReconnectTimer) {
+    clearTimeout(realtimeReconnectTimer);
+    realtimeReconnectTimer = null;
+  }
+}
+
+async function reconnectRealtimeAndRefresh() {
+  if (!state.user || !navigator.onLine) return;
+  try {
+    await flushOfflineSyncQueue();
+    if (state.activeProjectId) {
+      const chState = state.realtimeChannel?.state;
+      if (!state.realtimeChannel || (chState !== 'joined' && chState !== 'joining')) {
+        subscribeToProjectRealtime(state.activeProjectId);
+      }
+      await loadNotes(state.activeProjectId);
+      await loadProjectMembers(state.activeProjectId);
+    }
+    const userChState = state.userChannel?.state;
+    if (!state.userChannel || (userChState !== 'joined' && userChState !== 'joining')) {
+      subscribeToUserWorkspaceChanges();
+    }
+  } catch (_e) {
+    // Retry naturally on next online/reconnect cycle
+  }
+}
+
 function subscribeToProjectRealtime(projectId) {
+  clearRealtimeReconnectTimer();
   if (state.realtimeChannel) {
     supabaseClient.removeChannel(state.realtimeChannel);
     state.realtimeChannel = null;
@@ -2356,8 +2401,29 @@ function subscribeToProjectRealtime(projectId) {
       }
     })
     .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED' && state.user?.id) {
-        await channel.track({ user_id: state.user.id, name: getDisplayName() });
+      if (state.realtimeChannel !== channel) return;
+      if (status === 'SUBSCRIBED') {
+        const wasRecovering = realtimeReconnectAttempts > 0;
+        realtimeReconnectAttempts = 0;
+        setOnlineStatusIndicator(true);
+        if (state.user?.id) {
+          await channel.track({ user_id: state.user.id, name: getDisplayName() });
+        }
+        if (wasRecovering && state.activeProjectId === projectId) {
+          loadNotes(projectId);
+          loadProjectMembers(projectId);
+        }
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        if (!state.user || state.activeProjectId !== projectId || !navigator.onLine) return;
+        realtimeReconnectAttempts += 1;
+        const delayMs = Math.min(20000, 2000 * Math.pow(2, realtimeReconnectAttempts - 1));
+        if (el.syncStatusText) el.syncStatusText.textContent = 'Reconnecting...';
+        clearRealtimeReconnectTimer();
+        realtimeReconnectTimer = setTimeout(() => {
+          if (state.user && state.activeProjectId === projectId && navigator.onLine) {
+            subscribeToProjectRealtime(projectId);
+          }
+        }, delayMs);
       }
     });
 
