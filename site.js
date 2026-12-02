@@ -96,18 +96,11 @@ function showToast(msg, icon = 'check') {
   }, 2400);
 }
 
-// 3. PowerShell Installer Copy & Generic Snippet Copy
+// 3. Generic Snippet Copy
 function copySnippet(text, toastMsg = 'Copied to Clipboard!') {
   navigator.clipboard.writeText(text);
   showToast(toastMsg);
 }
-
-document.getElementById('copy-winget-btn').addEventListener('click', () => {
-  copySnippet('irm https://raw.githubusercontent.com/JustNathan25/HoverPad/main/install-hoverpad.ps1 | iex', 'Copied 1-line PowerShell Installer!');
-  const btn = document.getElementById('copy-winget-btn');
-  btn.classList.add('tap-pop', 'border-primary');
-  setTimeout(() => btn.classList.remove('tap-pop', 'border-primary'), 300);
-});
 
 // 4–10. Looping Animated HoverPad Mini-App Showcase (Product Video Feel, Pure DOM)
 const demoShowcase = (function initHoverPadLiveShowcase() {
