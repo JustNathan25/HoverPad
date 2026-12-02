@@ -109,181 +109,243 @@ document.getElementById('copy-winget-btn').addEventListener('click', () => {
   setTimeout(() => btn.classList.remove('tap-pop', 'border-primary'), 300);
 });
 
-// 4. Snippet Rows Interaction & Real-time Copy
-const rows = document.querySelectorAll('.snippet-row');
-const liveStatus = document.getElementById('hud-live-status');
+// 4–10. Looping Animated HoverPad Mini-App Showcase (Product Video Feel, Pure DOM)
+const demoShowcase = (function initHoverPadLiveShowcase() {
+  const stage = document.getElementById('demo-app-stage');
+  const cursor = document.getElementById('demo-cursor');
+  const cursorSvg = document.getElementById('demo-cursor-svg');
+  const cursorRipple = document.getElementById('demo-cursor-ripple');
+  const scenePills = document.querySelectorAll('.demo-scene-pill');
+  const playToggle = document.getElementById('demo-play-toggle');
+  const playIcon = document.getElementById('demo-play-icon');
+  const playLabel = document.getElementById('demo-play-label');
 
-rows.forEach(row => {
-  row.addEventListener('click', (e) => {
-    if (e.target.closest('#toggle-secret')) return;
-    executeCopyRow(row);
-  });
-});
+  const rowCopy = document.getElementById('demo-row-copy');
+  const copyBadge = document.getElementById('demo-copy-badge');
+  const copyIcon = document.getElementById('demo-copy-icon');
+  const copyLabel = document.getElementById('demo-copy-label');
 
-function executeCopyRow(row) {
-  const val = row.getAttribute('data-clipboard');
-  navigator.clipboard.writeText(val);
+  const btnPin = document.getElementById('demo-btn-pin');
+  const btnPinText = document.getElementById('demo-btn-pin-text');
+  const floatingNote = document.getElementById('demo-floating-note');
 
-  row.classList.add('bg-primary/20', 'tap-pop');
-  const icon = row.querySelector('.row-icon');
-  const origIcon = icon.innerText;
-  icon.innerText = 'check';
-  icon.classList.add('text-primary');
+  const rowCheck = document.getElementById('demo-row-check');
+  const checkBox = document.getElementById('demo-check-box');
+  const checkText = document.getElementById('demo-check-text');
 
-  setTimeout(() => {
-    row.classList.remove('bg-primary/20', 'tap-pop');
-    icon.innerText = origIcon;
-    icon.classList.remove('text-primary');
-  }, 600);
+  const btnLock = document.getElementById('demo-btn-lock');
+  const btnLockIcon = document.getElementById('demo-btn-lock-icon');
+  const btnLockText = document.getElementById('demo-btn-lock-text');
+  const e2eeShield = document.getElementById('demo-e2ee-shield');
 
-  liveStatus.innerText = `Copied slot ${row.dataset.index}: ${val.slice(0, 22)}...`;
-  showToast(`Copied to Clipboard!`);
-}
+  const miniToast = document.getElementById('demo-mini-toast');
+  const miniToastText = document.getElementById('demo-mini-toast-text');
+  const captionText = document.getElementById('demo-caption-text');
+  const stepCounter = document.getElementById('demo-step-counter');
+  const progressBar = document.getElementById('demo-progress-bar');
 
-function copySlot(slotNum) {
-  const target = document.querySelector(`.snippet-row[data-index="${slotNum}"]`);
-  if (target) {
-    if (document.getElementById('interactive-hud').classList.contains('hidden')) {
-      summonHud();
+  if (!stage || !cursor) return null;
+
+  let currentScene = 0;
+  let isPlaying = true;
+  let timers = [];
+
+  function clearTimers() {
+    timers.forEach((t) => clearTimeout(t));
+    timers = [];
+  }
+
+  function later(fn, ms) {
+    const id = setTimeout(fn, ms);
+    timers.push(id);
+    return id;
+  }
+
+  function showMiniToast(msg) {
+    if (!miniToast || !miniToastText) return;
+    miniToastText.textContent = msg;
+    miniToast.classList.remove('opacity-0', 'translate-y-2');
+    miniToast.classList.add('opacity-100', 'translate-y-0');
+    later(() => {
+      miniToast.classList.add('opacity-0', 'translate-y-2');
+      miniToast.classList.remove('opacity-100', 'translate-y-0');
+    }, 1700);
+  }
+
+  function moveCursorTo(targetEl, offsetX = 0, offsetY = 0) {
+    if (!targetEl || !stage || !cursor) return;
+    const stageRect = stage.getBoundingClientRect();
+    const rect = targetEl.getBoundingClientRect();
+    const x = Math.max(14, Math.min(stageRect.width - 28, rect.left - stageRect.left + rect.width * 0.55 + offsetX));
+    const y = Math.max(14, Math.min(stageRect.height - 28, rect.top - stageRect.top + rect.height * 0.5 + offsetY));
+    cursor.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+
+  function animateClick() {
+    if (cursorSvg) {
+      cursorSvg.style.transform = 'scale(0.84)';
+      later(() => { cursorSvg.style.transform = 'scale(1)'; }, 160);
     }
-    executeCopyRow(target);
+    if (cursorRipple) {
+      cursorRipple.classList.remove('opacity-0', 'scale-50');
+      cursorRipple.classList.add('opacity-80', 'scale-125');
+      later(() => {
+        cursorRipple.classList.add('opacity-0', 'scale-50');
+        cursorRipple.classList.remove('opacity-80', 'scale-125');
+      }, 320);
+    }
   }
-}
 
-// 5. Secret Token Mask Toggle
-let revealed = false;
-const secretRow = document.querySelector('.snippet-row[data-index="4"]');
-document.getElementById('toggle-secret').addEventListener('click', (e) => {
-  e.stopPropagation();
-  revealed = !revealed;
-  const el = document.getElementById('secret-val');
-  const icon = e.currentTarget.querySelector('.material-symbols-outlined');
-  if (revealed) {
-    el.innerText = 'HP_TOKEN=HP_LIVE_9824_XQ77';
-    el.classList.add('text-primary', 'font-medium');
-    secretRow.setAttribute('data-clipboard', 'HP_LIVE_9824_XQ77');
-    icon.innerText = 'visibility_off';
-    showToast('Token Revealed');
-  } else {
-    el.innerText = 'HP_TOKEN=••••••••••••••••••••';
-    el.classList.remove('text-primary', 'font-medium');
-    secretRow.setAttribute('data-clipboard', 'HP_LIVE_9824_XQ77');
-    icon.innerText = 'visibility';
-    showToast('Token Hidden');
+  function resetVisualStates() {
+    rowCopy?.classList.remove('bg-emerald-500/15', 'border-emerald-400/40');
+    copyBadge?.classList.remove('bg-emerald-500/20', 'text-emerald-300');
+    if (copyIcon) copyIcon.textContent = 'content_copy';
+    if (copyLabel) copyLabel.textContent = 'Copy';
+
+    btnPin?.classList.remove('bg-amber-400/20', 'border-amber-300/50');
+    if (btnPinText) btnPinText.textContent = 'Pin';
+    floatingNote?.classList.add('opacity-0', 'translate-y-4', 'scale-95');
+    floatingNote?.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+
+    rowCheck?.classList.remove('bg-emerald-500/10', 'border-emerald-400/30');
+    if (checkBox) {
+      checkBox.textContent = 'check_box_outline_blank';
+      checkBox.classList.remove('text-emerald-400');
+      checkBox.classList.add('text-outline');
+    }
+    checkText?.classList.remove('line-through', 'opacity-55');
+
+    btnLock?.classList.remove('bg-primary/20', 'border-primary/50', 'text-primary');
+    if (btnLockIcon) btnLockIcon.textContent = 'lock_open';
+    if (btnLockText) btnLockText.textContent = 'Lock';
+    e2eeShield?.classList.add('opacity-0', 'scale-95');
+    e2eeShield?.classList.remove('opacity-100', 'scale-100');
   }
-});
 
-// 6. Surface Toggles (Mica / Acrylic)
-const hud = document.getElementById('interactive-hud');
-const btnMica = document.getElementById('btn-mica');
-const btnAcrylic = document.getElementById('btn-acrylic');
+  const SCENES = [
+    {
+      caption: '1-Click Quick Copy — grab commands & API snippets instantly',
+      run() {
+        moveCursorTo(copyBadge || rowCopy);
+        later(() => {
+          animateClick();
+          rowCopy?.classList.add('bg-emerald-500/15', 'border-emerald-400/40');
+          copyBadge?.classList.add('bg-emerald-500/20', 'text-emerald-300');
+          if (copyIcon) copyIcon.textContent = 'check';
+          if (copyLabel) copyLabel.textContent = 'Copied';
+          showMiniToast('Copied Line 01 to clipboard!');
+        }, 720);
+      }
+    },
+    {
+      caption: 'Pin Any Note — floats always-on-top over your IDE or browser',
+      run() {
+        moveCursorTo(btnPin);
+        later(() => {
+          animateClick();
+          btnPin?.classList.add('bg-amber-400/20', 'border-amber-300/50');
+          if (btnPinText) btnPinText.textContent = 'Pinned';
+          floatingNote?.classList.remove('opacity-0', 'translate-y-4', 'scale-95');
+          floatingNote?.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+          showMiniToast('Pinned floating note on screen!');
+        }, 720);
+      }
+    },
+    {
+      caption: 'Interactive Checklists — check off tasks with instant cloud sync',
+      run() {
+        moveCursorTo(checkBox || rowCheck, -4, 0);
+        later(() => {
+          animateClick();
+          rowCheck?.classList.add('bg-emerald-500/10', 'border-emerald-400/30');
+          if (checkBox) {
+            checkBox.textContent = 'check_box';
+            checkBox.classList.remove('text-outline');
+            checkBox.classList.add('text-emerald-400');
+          }
+          checkText?.classList.add('line-through', 'opacity-55');
+          showMiniToast('Checklist synced to workspace');
+        }, 720);
+      }
+    },
+    {
+      caption: 'Client-Side AES-256 E2EE — lock secrets before they leave your PC',
+      run() {
+        moveCursorTo(btnLock);
+        later(() => {
+          animateClick();
+          btnLock?.classList.add('bg-primary/20', 'border-primary/50', 'text-primary');
+          if (btnLockIcon) btnLockIcon.textContent = 'lock';
+          if (btnLockText) btnLockText.textContent = 'Locked';
+          e2eeShield?.classList.remove('opacity-0', 'scale-95');
+          e2eeShield?.classList.add('opacity-100', 'scale-100');
+          showMiniToast('Encrypted with AES-256-GCM');
+        }, 720);
+      }
+    }
+  ];
 
-function setSurface(type) {
-  if (type === 'mica') {
-    hud.classList.add('mica-surface');
-    hud.classList.remove('acrylic-surface');
-    btnMica.className = 'px-2.5 py-1 rounded-md bg-primary-container text-on-primary-container font-mono text-[11px] font-medium transition-all';
-    btnAcrylic.className = 'px-2.5 py-1 rounded-md text-on-surface-variant hover:text-on-surface font-mono text-[11px] transition-all';
-    showToast('Material: Mica (Alt+M)');
-  } else {
-    hud.classList.remove('mica-surface');
-    hud.classList.add('acrylic-surface');
-    btnAcrylic.className = 'px-2.5 py-1 rounded-md bg-primary-container text-on-primary-container font-mono text-[11px] font-medium transition-all';
-    btnMica.className = 'px-2.5 py-1 rounded-md text-on-surface-variant hover:text-on-surface font-mono text-[11px] transition-all';
-    showToast('Material: Acrylic Blur');
-  }
-}
+  function playScene(idx) {
+    clearTimers();
+    currentScene = ((idx % SCENES.length) + SCENES.length) % SCENES.length;
+    resetVisualStates();
 
-// 7. Pin State
-let pinned = true;
-function togglePinDirect() {
-  pinned = !pinned;
-  const btn = document.getElementById('pin-toggle');
-  const lbl = document.getElementById('pin-label');
-  const icon = document.getElementById('pin-icon');
-
-  if (pinned) {
-    btn.className = 'ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono text-[10px] font-medium hover:bg-primary/20 transition-colors';
-    lbl.innerText = 'PINNED';
-    icon.innerText = 'push_pin';
-    showToast('Always-on-top: Enabled');
-  } else {
-    btn.className = 'ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-outline font-mono text-[10px] font-medium hover:text-on-surface transition-colors';
-    lbl.innerText = 'FLOAT';
-    icon.innerText = 'push_pin';
-    showToast('Always-on-top: Disabled');
-  }
-}
-document.getElementById('pin-toggle').addEventListener('click', togglePinDirect);
-
-// 8. Window Caption Actions (Minimize, Close, Restore, Summon)
-const pill = document.getElementById('hud-minimized-pill');
-const cue = document.getElementById('hud-summon-cue');
-
-function minimizeHud() {
-  hud.classList.add('hidden');
-  cue.classList.add('hidden');
-  pill.classList.remove('hidden');
-  pill.classList.add('flex', 'tap-pop');
-  showToast('HUD Minimized to Tray');
-}
-
-function restoreHud() {
-  pill.classList.add('hidden');
-  pill.classList.remove('flex');
-  hud.classList.remove('hidden');
-  hud.classList.add('tap-pop');
-  setTimeout(() => hud.classList.remove('tap-pop'), 250);
-}
-
-function closeHud() {
-  hud.classList.add('hidden');
-  pill.classList.add('hidden');
-  cue.classList.remove('hidden');
-  cue.classList.add('tap-pop');
-  showToast('HUD Backgrounded (Alt + Space)');
-}
-
-function summonHud() {
-  cue.classList.add('hidden');
-  pill.classList.add('hidden');
-  hud.classList.remove('hidden');
-  hud.classList.add('tap-pop');
-  setTimeout(() => hud.classList.remove('tap-pop'), 250);
-  showToast('HoverPad Summoned', 'layers');
-}
-
-// 9. Real-time Search & Filter Input
-const filterInput = document.getElementById('hud-filter');
-filterInput.addEventListener('input', () => {
-  applyFilters();
-});
-
-// 10. Tag Categories
-let activeTag = 'all';
-const tagBtns = document.querySelectorAll('.tag-btn');
-tagBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    tagBtns.forEach(b => {
-      b.className = 'tag-btn px-2 py-0.5 rounded-md bg-surface-container text-outline hover:text-on-surface hover:bg-surface-container-high transition-all';
+    scenePills.forEach((pillBtn, i) => {
+      const active = i === currentScene;
+      pillBtn.className = active
+        ? 'demo-scene-pill px-2.5 py-1 rounded-full font-mono text-[10.5px] font-medium bg-primary/20 text-primary border border-primary/40 transition-all shrink-0'
+        : 'demo-scene-pill px-2.5 py-1 rounded-full font-mono text-[10.5px] font-medium bg-surface-container-low/90 text-on-surface-variant border border-white/10 hover:text-white transition-all shrink-0';
     });
-    btn.className = 'tag-btn px-2 py-0.5 rounded-md bg-white/15 text-white font-medium hover:bg-white/20 transition-all';
-    activeTag = btn.dataset.tag;
-    applyFilters();
-  });
-});
 
-function applyFilters() {
-  const q = filterInput.value.toLowerCase().trim();
-  rows.forEach(row => {
-    const matchText = row.innerText.toLowerCase().includes(q);
-    const matchTag = activeTag === 'all' || row.dataset.tag === activeTag;
-    if (matchText && matchTag) {
-      row.style.display = 'flex';
+    if (captionText) captionText.textContent = SCENES[currentScene].caption;
+    if (stepCounter) stepCounter.textContent = `0${currentScene + 1} / 0${SCENES.length}`;
+    if (progressBar) progressBar.style.width = `${((currentScene + 1) / SCENES.length) * 100}%`;
+
+    SCENES[currentScene].run();
+
+    if (isPlaying) {
+      later(() => playScene(currentScene + 1), 3300);
+    }
+  }
+
+  scenePills.forEach((pillBtn) => {
+    pillBtn.addEventListener('click', () => {
+      playScene(Number(pillBtn.dataset.demoScene || 0));
+    });
+  });
+
+  playToggle?.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    if (playIcon) playIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+    if (playLabel) playLabel.textContent = isPlaying ? 'Live' : 'Paused';
+    if (isPlaying) {
+      playScene((currentScene + 1) % SCENES.length);
     } else {
-      row.style.display = 'none';
+      clearTimers();
     }
   });
+
+  // Start looping smoothly once layout settles
+  setTimeout(() => playScene(0), 650);
+
+  return { playScene };
+})();
+
+// Compatibility hooks for the Shortcut Dock buttons below the hero
+function summonHud() {
+  demoShowcase?.playScene(1);
+  showToast('HoverPad Summoned (Ctrl+Shift+H)', 'layers');
+}
+function copySlot(slotNum) {
+  demoShowcase?.playScene(Math.max(0, Math.min(3, (slotNum || 1) - 1)));
+  showToast(`Highlighted Feature #${slotNum}`);
+}
+function togglePinDirect() {
+  demoShowcase?.playScene(1);
+  showToast('Always-on-top Floating Note');
+}
+function setSurface() {
+  demoShowcase?.playScene(0);
 }
 
 // 11. Download Trigger (Official Windows NSIS Setup Wizard)
@@ -291,7 +353,7 @@ function triggerDownload(e) {
   showToast('Downloading HoverPad-Setup.exe — run the wizard to install!', 'download');
 }
 
-// 12. Global Keyboard Listener (1-4, Escape, Slash, Alt+Space)
+// 12. Global Keyboard Listener (1-4, Alt+Space)
 window.addEventListener('keydown', (e) => {
   const boot = document.getElementById('boot-overlay');
   if (boot && boot.style.display !== 'none') return;
@@ -302,22 +364,13 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (document.activeElement.tagName === 'INPUT') {
-    if (e.key === 'Escape') {
-      document.activeElement.blur();
-    }
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+    if (e.key === 'Escape') document.activeElement.blur();
     return;
   }
 
   if (['1', '2', '3', '4'].includes(e.key)) {
     copySlot(parseInt(e.key, 10));
-  } else if (e.key === '/') {
-    e.preventDefault();
-    filterInput.focus();
-  } else if (e.key === 'Escape') {
-    if (!hud.classList.contains('hidden')) {
-      closeHud();
-    }
   }
 });
 
