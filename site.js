@@ -371,6 +371,98 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// 13. Interactive Feature Workbench, Before/After Switcher & Smooth Anchor Scroll
+(function initEditorialInteractions() {
+  // Smooth scroll for all in-page navigation links
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener('click', (e) => {
+      const targetId = anchor.getAttribute('href');
+      if (!targetId || targetId === '#') return;
+      const targetEl = document.querySelector(targetId);
+      if (targetEl) {
+        e.preventDefault();
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', targetId);
+      }
+    });
+  });
+
+  // Feature Workbench Tabs
+  const tabs = document.querySelectorAll('.feature-tab');
+  const previews = document.querySelectorAll('.feature-preview');
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.dataset.feature;
+      tabs.forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle('border-l-primary', active);
+        t.classList.toggle('border-l-transparent', !active);
+        t.classList.toggle('bg-white/[0.03]', active);
+      });
+      previews.forEach((p) => {
+        const match = p.dataset.preview === key;
+        p.classList.toggle('hidden', !match);
+        p.classList.toggle('flex', match);
+      });
+    });
+  });
+
+  // Live Floating Note Opacity Slider
+  const opSlider = document.getElementById('preview-opacity-slider');
+  const opVal = document.getElementById('preview-opacity-val');
+  const floatCard = document.getElementById('preview-float-card');
+  if (opSlider && opVal && floatCard) {
+    opSlider.addEventListener('input', () => {
+      const v = Number(opSlider.value);
+      opVal.textContent = `${v}%`;
+      floatCard.style.opacity = String(v / 100);
+    });
+  }
+
+  // Live AES-256 Preview Lock/Unlock Toggle
+  const e2eeBtn = document.getElementById('preview-e2ee-toggle');
+  const e2eeStatus = document.getElementById('preview-e2ee-status');
+  const e2eeBody = document.getElementById('preview-e2ee-body');
+  let e2eeUnlocked = false;
+  if (e2eeBtn && e2eeStatus && e2eeBody) {
+    e2eeBtn.addEventListener('click', () => {
+      e2eeUnlocked = !e2eeUnlocked;
+      if (e2eeUnlocked) {
+        e2eeBtn.textContent = 'Lock Preview';
+        e2eeStatus.textContent = 'Decrypted Locally in Memory';
+        e2eeBody.textContent = 'STRIPE_LIVE_KEY=sk_live_98a7f2c4e1b04d3a99c1\nDB_BACKUP_PASS=hp-vault-2026!';
+        e2eeBody.classList.replace('text-primary', 'text-secondary');
+      } else {
+        e2eeBtn.textContent = 'Unlock Preview';
+        e2eeStatus.textContent = 'Stored in Database (Ciphertext)';
+        e2eeBody.textContent = 'E2EE_V1:7f9a3c1b8e204f9a881d002f6c4a91e5b7d2c84e19a0...';
+        e2eeBody.classList.replace('text-secondary', 'text-primary');
+      }
+    });
+  }
+
+  // Before vs After Switcher
+  const btnBefore = document.getElementById('btn-compare-before');
+  const btnAfter = document.getElementById('btn-compare-after');
+  const stageBefore = document.getElementById('compare-stage-before');
+  const stageAfter = document.getElementById('compare-stage-after');
+  if (btnBefore && btnAfter && stageBefore && stageAfter) {
+    function setCompareMode(mode) {
+      const isAfter = mode === 'after';
+      stageAfter.classList.toggle('hidden', !isAfter);
+      stageBefore.classList.toggle('hidden', isAfter);
+      btnAfter.className = isAfter
+        ? 'px-3.5 py-2 rounded-lg font-mono text-xs font-medium bg-primary-container text-on-primary-container transition-all'
+        : 'px-3.5 py-2 rounded-lg font-mono text-xs text-on-surface-variant hover:text-white transition-all';
+      btnBefore.className = !isAfter
+        ? 'px-3.5 py-2 rounded-lg font-mono text-xs font-medium bg-primary-container text-on-primary-container transition-all'
+        : 'px-3.5 py-2 rounded-lg font-mono text-xs text-on-surface-variant hover:text-white transition-all';
+    }
+    btnBefore.addEventListener('click', () => setCompareMode('before'));
+    btnAfter.addEventListener('click', () => setCompareMode('after'));
+  }
+})();
+
 // 16. Scroll Reveal & Sticky Mini-telemetry
 const observer = new IntersectionObserver((entries) => {
   entries.forEach(entry => {

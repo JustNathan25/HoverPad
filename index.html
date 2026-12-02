@@ -510,279 +510,351 @@
     </main>
 
     <!-- =========================================================================
-         SECTION 1: PURPOSE & CORE FEATURES
+         SECTION 1: INTERACTIVE FEATURE WORKBENCH
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="features">
+    <section class="relative w-full py-24 sm:py-32 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="features">
       <div class="max-w-7xl mx-auto">
-        <div class="reveal-item max-w-2xl mb-12 sm:mb-16">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">PURPOSE &amp; FEATURES</span>
+        <div class="reveal-item flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+          <div class="max-w-xl">
+            <p class="font-mono text-[11px] text-primary tracking-widest uppercase mb-3">01 / WHAT HOVERPAD DOES</p>
+            <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
+              Keep your notes above your work, not buried behind it.
+            </h2>
           </div>
-          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">Everything sticky notes should have been.</h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
-            HoverPad was built to stop constant Alt-Tabbing. Keep important commands, checklists, meeting notes, and links floating right above your active window — synced in real time across your desktop and browser.
+          <p class="text-sm text-on-surface-variant max-w-sm leading-relaxed">
+            Click any workflow below to test how HoverPad replaces Alt-Tabbing between terminals, browsers, and scattered sticky notes.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 reveal-item">
-          <!-- Feature 1 -->
-          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
-            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
-              <span class="material-symbols-outlined text-[20px]">push_pin</span>
-            </div>
-            <h3 class="text-base font-semibold text-white mb-2">Always-on-Top Floating Notes</h3>
-            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-              Pin any individual note to float over your code editor, browser, slides, or game. Adjust window transparency (45%–100%) so your notes stay visible without blocking your work.
-            </p>
+        <div class="reveal-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Left: Editorial Interactive Feature Selector -->
+          <div class="lg:col-span-5 flex flex-col border-t border-white/10" id="feature-tabs">
+            <button type="button" class="feature-tab active group text-left py-5 px-4 border-b border-white/10 border-l-2 border-l-primary bg-white/[0.03] transition-all" data-feature="float">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-[11px] text-primary">01</span>
+                <span class="font-mono text-[10px] text-outline uppercase">Always-on-top</span>
+              </div>
+              <h3 class="text-base font-semibold text-white mb-1">Pin Individual Notes Over Any App</h3>
+              <p class="text-xs sm:text-[13px] text-on-surface-variant leading-relaxed">
+                Detach any note into a floating window over your IDE, browser, or video call — with live transparency control from 45% to 100%.
+              </p>
+            </button>
+
+            <button type="button" class="feature-tab group text-left py-5 px-4 border-b border-white/10 border-l-2 border-l-transparent hover:bg-white/[0.02] transition-all" data-feature="copy">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-[11px] text-outline group-hover:text-primary transition-colors">02</span>
+                <span class="font-mono text-[10px] text-outline uppercase">Alt + 1..9</span>
+              </div>
+              <h3 class="text-base font-semibold text-white/85 group-hover:text-white mb-1">1-Click Line Copy &amp; Templates</h3>
+              <p class="text-xs sm:text-[13px] text-on-surface-variant leading-relaxed">
+                Every line in a note becomes a clickable snippet. Supports <code class="font-mono text-primary text-[11px]">{{variable}}</code> prompts and interactive <code class="font-mono text-primary text-[11px]">- [ ]</code> checklists.
+              </p>
+            </button>
+
+            <button type="button" class="feature-tab group text-left py-5 px-4 border-b border-white/10 border-l-2 border-l-transparent hover:bg-white/[0.02] transition-all" data-feature="sync">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-[11px] text-outline group-hover:text-primary transition-colors">03</span>
+                <span class="font-mono text-[10px] text-outline uppercase">Live Realtime</span>
+              </div>
+              <h3 class="text-base font-semibold text-white/85 group-hover:text-white mb-1">Shared Workspaces Across Devices</h3>
+              <p class="text-xs sm:text-[13px] text-on-surface-variant leading-relaxed">
+                Separate personal notes from team workspaces. Share an 8-character invite code or link and sync edits across desktop and web instantly.
+              </p>
+            </button>
+
+            <button type="button" class="feature-tab group text-left py-5 px-4 border-b border-white/10 border-l-2 border-l-transparent hover:bg-white/[0.02] transition-all" data-feature="e2ee">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-[11px] text-outline group-hover:text-primary transition-colors">04</span>
+                <span class="font-mono text-[10px] text-outline uppercase">Zero-Knowledge</span>
+              </div>
+              <h3 class="text-base font-semibold text-white/85 group-hover:text-white mb-1">Client-Side AES-256 Encryption</h3>
+              <p class="text-xs sm:text-[13px] text-on-surface-variant leading-relaxed">
+                Lock sensitive keys and private notes locally before they touch the cloud. Auto-masks tokens on screen and wipes copied secrets after 30s.
+              </p>
+            </button>
           </div>
 
-          <!-- Feature 2 -->
-          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
-            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
-              <span class="material-symbols-outlined text-[20px]">bolt</span>
+          <!-- Right: Live Interactive Preview Stage -->
+          <div class="lg:col-span-7 rounded-2xl mica-surface border border-white/12 p-5 sm:p-7 min-h-[370px] flex flex-col justify-between shadow-[0_28px_80px_rgba(0,0,0,0.55)] relative overflow-hidden">
+            <!-- Panel 1: Interactive Floating Note Opacity Preview -->
+            <div class="feature-preview flex-1 flex flex-col justify-between gap-5" data-preview="float">
+              <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-3.5">
+                <span class="font-mono text-[11px] text-on-surface-variant">Interactive Preview — Drag the opacity slider</span>
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono text-[11px] text-primary" id="preview-opacity-val">90%</span>
+                  <input type="range" id="preview-opacity-slider" min="45" max="100" value="90" class="w-24 accent-[#3e90ff] cursor-pointer" />
+                </div>
+              </div>
+              <div class="relative rounded-xl bg-[#0e1015] border border-white/10 p-4 min-h-[245px] overflow-hidden">
+                <!-- Background IDE Mock -->
+                <div class="font-mono text-[11px] leading-6 text-white/25 select-none">
+                  <div><span class="text-primary/40">12</span>  async function deployRelease(tag) {</div>
+                  <div><span class="text-primary/40">13</span>    await verifyArtifacts(tag);</div>
+                  <div><span class="text-primary/40">14</span>    await publishToGitHub(tag);</div>
+                  <div><span class="text-primary/40">15</span>    return notifyWorkspace('Live');</div>
+                  <div><span class="text-primary/40">16</span>  }</div>
+                </div>
+                <!-- Live Floating HoverPad Note -->
+                <div id="preview-float-card" style="opacity:0.9;" class="absolute right-4 bottom-4 w-[265px] max-w-[85%] rounded-xl bg-[#182030] border border-primary/45 shadow-[0_18px_45px_rgba(0,0,0,0.75)] p-3.5 transition-opacity duration-100">
+                  <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                    <span class="font-mono text-[10px] text-amber-300 font-semibold">PINNED NOTE</span>
+                    <span class="font-mono text-[10px] text-outline">Always-on-top</span>
+                  </div>
+                  <div class="text-xs font-semibold text-white mb-2">Release Checklist</div>
+                  <div class="space-y-1.5 font-mono text-[10.5px]">
+                    <div class="px-2 py-1 rounded bg-black/35 text-primary truncate">npm run dist</div>
+                    <div class="px-2 py-1 rounded bg-black/35 text-on-surface-variant truncate">git push origin v2.8.2</div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <h3 class="text-base font-semibold text-white mb-2">1-Click Line-by-Line Quick Copy</h3>
-            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-              Every line in a note becomes an instant copyable snippet. Click any line or press <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Alt+1..9</kbd> to copy commands, links, or <code class="text-primary font-mono text-[11px]">{{variable}}</code> templates.
-            </p>
-          </div>
 
-          <!-- Feature 3 -->
-          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
-            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
-              <span class="material-symbols-outlined text-[20px]">group</span>
+            <!-- Panel 2: Interactive 1-Click Line Copy Preview -->
+            <div class="feature-preview hidden flex-1 flex-col justify-between gap-5" data-preview="copy">
+              <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+                <span class="font-mono text-[11px] text-on-surface-variant">Interactive Preview — Click any row to copy</span>
+                <span class="font-mono text-[11px] text-primary">Line-by-Line Mode</span>
+              </div>
+              <div class="space-y-2.5">
+                <button type="button" onclick="copySnippet('docker compose -f compose.yml up -d', 'Copied Line 01!')" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] hover:bg-primary/15 border border-white/10 hover:border-primary/40 text-left transition-all">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="font-mono text-[11px] text-primary bg-primary/15 px-2 py-0.5 rounded">01</span>
+                    <code class="font-mono text-xs text-white truncate">docker compose -f compose.yml up -d</code>
+                  </div>
+                  <span class="font-mono text-[10px] text-outline shrink-0">Copy</span>
+                </button>
+                <button type="button" onclick="copySnippet('ssh deploy@prod.hoverpad.app -p 2222', 'Copied Line 02!')" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] hover:bg-primary/15 border border-white/10 hover:border-primary/40 text-left transition-all">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="font-mono text-[11px] text-primary bg-primary/15 px-2 py-0.5 rounded">02</span>
+                    <code class="font-mono text-xs text-white truncate">ssh deploy@{{server_host}} -p 2222</code>
+                  </div>
+                  <span class="font-mono text-[10px] text-primary shrink-0">1 var</span>
+                </button>
+                <button type="button" onclick="copySnippet('https://hoverpad.vercel.app/src/index.html', 'Copied Line 03!')" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] hover:bg-primary/15 border border-white/10 hover:border-primary/40 text-left transition-all">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="font-mono text-[11px] text-primary bg-primary/15 px-2 py-0.5 rounded">03</span>
+                    <code class="font-mono text-xs text-white truncate">https://hoverpad.vercel.app/src/index.html</code>
+                  </div>
+                  <span class="font-mono text-[10px] text-outline shrink-0">Copy</span>
+                </button>
+              </div>
+              <p class="font-mono text-[11px] text-outline">Press Ctrl+Shift+V anywhere on Windows to append your clipboard as a new line.</p>
             </div>
-            <h3 class="text-base font-semibold text-white mb-2">Real-Time Team Workspaces</h3>
-            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-              Create separate workspaces for personal notes or team projects. Invite teammates in seconds with an 8-character code or 1-click join link and watch edits sync live.
-            </p>
-          </div>
 
-          <!-- Feature 4 -->
-          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
-            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
-              <span class="material-symbols-outlined text-[20px]">enhanced_encryption</span>
+            <!-- Panel 3: Collaborative Workspace Preview -->
+            <div class="feature-preview hidden flex-1 flex-col justify-between gap-5" data-preview="sync">
+              <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+                <span class="font-mono text-[11px] text-on-surface-variant">Workspace Invite &amp; Realtime Sync</span>
+                <span class="font-mono text-[11px] text-secondary">2 members online</span>
+              </div>
+              <div class="p-4 rounded-xl bg-[#0e1015] border border-white/10 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-semibold text-white">Product Launch Workspace</div>
+                    <div class="font-mono text-[11px] text-outline">Synced via Supabase Realtime + RLS</div>
+                  </div>
+                  <div class="flex -space-x-2">
+                    <span class="w-7 h-7 rounded-full bg-primary-container text-white text-[10px] font-semibold flex items-center justify-center ring-2 ring-[#0e1015]">JN</span>
+                    <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-[10px] font-semibold flex items-center justify-center ring-2 ring-[#0e1015]">AL</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-lg bg-white/[0.04] border border-white/10">
+                  <div>
+                    <div class="font-mono text-[10px] text-outline uppercase">Workspace Invite Code</div>
+                    <div class="font-mono text-sm font-semibold tracking-widest text-primary">HP8K-29VQ</div>
+                  </div>
+                  <button type="button" onclick="copySnippet('HP8K-29VQ', 'Sample invite code copied!')" class="px-3 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary font-mono text-xs transition-all">Copy Code</button>
+                </div>
+              </div>
+              <p class="font-mono text-[11px] text-outline">Rotate invite codes anytime. Works seamlessly with Email, GitHub, and Discord accounts.</p>
             </div>
-            <h3 class="text-base font-semibold text-white mb-2">Client-Side AES-256 Encryption</h3>
-            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-              Lock sensitive notes, API keys, and tokens with local AES-256-GCM encryption before they ever sync. Passphrases never leave your device, and copied secrets can auto-wipe from your clipboard.
-            </p>
-          </div>
 
-          <!-- Feature 5 -->
-          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
-            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
-              <span class="material-symbols-outlined text-[20px]">checklist</span>
+            <!-- Panel 4: Client-Side AES-256 E2EE Preview -->
+            <div class="feature-preview hidden flex-1 flex-col justify-between gap-5" data-preview="e2ee">
+              <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+                <span class="font-mono text-[11px] text-on-surface-variant">Zero-Knowledge Local Encryption</span>
+                <button type="button" id="preview-e2ee-toggle" class="px-3 py-1 rounded-lg bg-primary/15 border border-primary/40 text-primary font-mono text-[11px] hover:bg-primary/25 transition-all">Unlock Preview</button>
+              </div>
+              <div class="p-5 rounded-xl bg-[#0e1015] border border-white/10 font-mono text-xs leading-relaxed">
+                <div class="text-[10px] uppercase tracking-wider text-outline mb-2" id="preview-e2ee-status">Stored in Database (Ciphertext)</div>
+                <div class="text-primary break-all" id="preview-e2ee-body">E2EE_V1:7f9a3c1b8e204f9a881d002f6c4a91e5b7d2c84e19a0...</div>
+              </div>
+              <p class="font-mono text-[11px] text-outline">Encrypted locally with Web Crypto AES-256-GCM before syncing. Passphrases are never sent to our servers.</p>
             </div>
-            <h3 class="text-base font-semibold text-white mb-2">Interactive Checklists &amp; History</h3>
-            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-              Write <code class="text-primary font-mono text-[11px]">- [ ]</code> tasks and check them off directly in Quick Copy mode. Includes soft-delete Trash recovery, version history, and JSON/Markdown exports.
-            </p>
-          </div>
-
-          <!-- Feature 6 -->
-          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
-            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
-              <span class="material-symbols-outlined text-[20px]">keyboard</span>
-            </div>
-            <h3 class="text-base font-semibold text-white mb-2">Global Hotkeys &amp; Silent Updates</h3>
-            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-              Summon HoverPad anywhere with <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Ctrl+Shift+H</kbd>, quick-paste your clipboard with <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Ctrl+Shift+V</kbd>, and update seamlessly with 1-click relaunch.
-            </p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================================
-         SECTION 2: WHY HOVERPAD BEATS TRADITIONAL STICKY NOTES
+         SECTION 2: BEFORE VS AFTER (WHY HOVERPAD BEATS STICKY NOTES)
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5 bg-surface-container-lowest/40" id="why-hoverpad">
+    <section class="relative w-full py-24 sm:py-32 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5 bg-surface-container-lowest/45" id="why-hoverpad">
       <div class="max-w-7xl mx-auto">
-        <div class="reveal-item max-w-2xl mb-12 sm:mb-16">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">WHY SWITCH</span>
+        <div class="reveal-item flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div class="max-w-xl">
+            <p class="font-mono text-[11px] text-primary tracking-widest uppercase mb-3">02 / WHY HOVERPAD</p>
+            <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
+              Built for the gap between sticky notes and heavy wikis.
+            </h2>
           </div>
-          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">Why HoverPad is better than traditional sticky notes.</h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
-            Built-in desktop sticky notes disappear behind other windows the second you click away, lack security, and trap your notes on one machine. HoverPad fixes every one of those frustrations.
-          </p>
+
+          <!-- Clean Before / After Switcher -->
+          <div class="inline-flex p-1 rounded-xl bg-surface-container-low border border-white/10 self-start md:self-auto">
+            <button type="button" id="btn-compare-before" class="px-3.5 py-2 rounded-lg font-mono text-xs text-on-surface-variant hover:text-white transition-all">Traditional Sticky Notes</button>
+            <button type="button" id="btn-compare-after" class="px-3.5 py-2 rounded-lg font-mono text-xs font-medium bg-primary-container text-on-primary-container transition-all">With HoverPad</button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 reveal-item">
-          <!-- Traditional Sticky Notes -->
-          <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-low/60 border border-white/10">
-            <div class="flex items-center gap-3 mb-6">
-              <div class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-outline">
-                <span class="material-symbols-outlined text-[19px]">sticky_note_2</span>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold text-white/80">Traditional Sticky Notes</h3>
-                <span class="font-mono text-[11px] text-outline">Windows Sticky Notes / Basic Notepads</span>
+        <!-- Visual Contrast Stage -->
+        <div class="reveal-item rounded-2xl mica-surface border border-white/12 p-6 sm:p-8 mb-12">
+          <div id="compare-stage-after" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-5 space-y-4">
+              <span class="font-mono text-[11px] text-secondary uppercase tracking-wider">HoverPad Workflow</span>
+              <h3 class="text-2xl font-semibold text-white">One glance. One click. Zero context switching.</h3>
+              <p class="text-sm text-on-surface-variant leading-relaxed">
+                Pin only the note you need right now, keep it semi-transparent over your full-screen window, copy any line with a single click, and share updates with your team in real time.
+              </p>
+              <div class="pt-2 flex flex-wrap gap-2 font-mono text-[11px] text-on-surface-variant">
+                <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/10">Stays on top</span>
+                <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/10">Cloud synced</span>
+                <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/10">AES-256 locked</span>
               </div>
             </div>
-            <ul class="space-y-3.5 text-sm text-on-surface-variant">
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>Instantly buried behind your browser, IDE, or meeting window when you click away.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>Manual highlight-and-copy every time you need a command, link, or snippet.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>No end-to-end encryption — sensitive API keys and passwords sit in plain text.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>Solo-only with no real-time shared workspaces or team invite links.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>No version history, no dynamic snippet variables, and messy desktop clutter.</span></li>
-            </ul>
+            <div class="lg:col-span-7 rounded-xl bg-[#0d0f14] border border-white/10 p-5 relative min-h-[210px] flex items-center justify-between gap-4 overflow-hidden">
+              <div class="font-mono text-[11px] text-white/30 space-y-1.5 select-none">
+                <div class="text-white/50 mb-2">// Active Window (Browser / VS Code / Terminal)</div>
+                <div>$ git checkout -b release/v2.8.2</div>
+                <div>$ npm run build</div>
+                <div>&gt; Ready in 420ms</div>
+              </div>
+              <div class="w-56 shrink-0 rounded-xl bg-[#182132]/95 border border-primary/50 p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.8)]">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-mono text-[9.5px] text-primary font-semibold">FLOATING OVERLAY</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                </div>
+                <div class="text-xs font-semibold text-white mb-1.5">Deploy Commands</div>
+                <div class="font-mono text-[10px] text-primary bg-black/35 px-2 py-1 rounded mb-1 truncate">01 docker compose up -d</div>
+                <div class="font-mono text-[10px] text-on-surface-variant bg-black/25 px-2 py-1 rounded truncate">02 curl /v2/health</div>
+              </div>
+            </div>
           </div>
 
-          <!-- HoverPad -->
-          <div class="p-6 sm:p-8 rounded-3xl mica-surface border border-primary/35 shadow-[0_24px_70px_rgba(0,0,0,0.55)]">
-            <div class="flex items-center gap-3 mb-6">
-              <div class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/40 flex items-center justify-center">
-                <img src="assets/icon.png" alt="HoverPad" class="w-5 h-5 rounded-[5px] object-cover" />
-              </div>
-              <div>
-                <h3 class="text-base font-semibold text-white">HoverPad Desktop &amp; Web</h3>
-                <span class="font-mono text-[11px] text-primary">Purpose-built for speed, focus &amp; collaboration</span>
+          <div id="compare-stage-before" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-5 space-y-4">
+              <span class="font-mono text-[11px] text-outline uppercase tracking-wider">Traditional Sticky Notes</span>
+              <h3 class="text-2xl font-semibold text-white/85">Buried behind windows the moment you click away.</h3>
+              <p class="text-sm text-on-surface-variant leading-relaxed">
+                Standard desktop sticky notes hide under active apps, force you to manually highlight text to copy, offer no encryption for keys or passwords, and can't sync with teammates.
+              </p>
+              <div class="pt-2 flex flex-wrap gap-2 font-mono text-[11px] text-outline">
+                <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/5">Lost behind windows</span>
+                <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/5">Local-only</span>
+                <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/5">Plaintext only</span>
               </div>
             </div>
-            <ul class="space-y-3.5 text-sm text-on-surface">
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>True Always-on-Top Pinning:</strong> Float individual notes over any app with adjustable opacity.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Instant 1-Click Line Copy:</strong> Click any line or press <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Alt+1..9</kbd> without selecting text.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Zero-Knowledge AES-256 E2EE:</strong> Encrypt private notes locally + auto-mask secrets on screen.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Live Cloud Sync &amp; Team Workspaces:</strong> Access across Desktop &amp; Web via Email, GitHub, or Discord.</span></li>
-              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Built-In Safety Net:</strong> Revision history, Trash restore, and 1-click workspace backups.</span></li>
-            </ul>
+            <div class="lg:col-span-7 rounded-xl bg-[#0d0f14] border border-white/10 p-5 relative min-h-[210px] flex items-center justify-center overflow-hidden">
+              <div class="absolute right-8 top-5 w-44 h-36 rounded-lg bg-amber-300/15 border border-amber-300/20 p-3 font-mono text-[10px] text-amber-200/40 rotate-2">
+                <div>todo_notes.txt</div>
+                <div class="mt-2">buried behind app...</div>
+              </div>
+              <div class="relative z-10 w-[82%] rounded-xl bg-[#191b22] border border-white/15 p-4 font-mono text-[11px] text-white/60 shadow-2xl">
+                <div class="text-white/80 mb-2">Active Full-Screen Window</div>
+                <div class="text-outline">Your sticky notes are hidden underneath this window. Press Alt+Tab again to find them.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clean Typographic Comparison Strip -->
+        <div class="reveal-item" id="compare">
+          <div class="grid grid-cols-4 pb-3 border-b border-white/15 font-mono text-[10.5px] uppercase tracking-wider text-outline">
+            <div>Capability</div>
+            <div class="text-primary">HoverPad</div>
+            <div>Sticky Notes</div>
+            <div>Notion / OneNote</div>
+          </div>
+          <div class="divide-y divide-white/8 text-xs sm:text-sm">
+            <div class="grid grid-cols-4 py-3.5 items-center">
+              <div class="text-white font-medium pr-3">Float individual notes on top</div>
+              <div class="text-white">Yes + Opacity</div>
+              <div class="text-outline">No</div>
+              <div class="text-outline">No</div>
+            </div>
+            <div class="grid grid-cols-4 py-3.5 items-center">
+              <div class="text-white font-medium pr-3">1-Click line copy (<code class="font-mono text-[11px] text-primary">Alt+1..9</code>)</div>
+              <div class="text-white">Built-in</div>
+              <div class="text-outline">Manual</div>
+              <div class="text-outline">Manual</div>
+            </div>
+            <div class="grid grid-cols-4 py-3.5 items-center">
+              <div class="text-white font-medium pr-3">Client-side AES-256 E2EE</div>
+              <div class="text-white">Zero-knowledge</div>
+              <div class="text-outline">No</div>
+              <div class="text-outline">No</div>
+            </div>
+            <div class="grid grid-cols-4 py-3.5 items-center">
+              <div class="text-white font-medium pr-3">Real-time team workspaces</div>
+              <div class="text-white">Invite code / link</div>
+              <div class="text-outline">No</div>
+              <div class="text-on-surface-variant">Yes</div>
+            </div>
+            <div class="grid grid-cols-4 py-3.5 items-center">
+              <div class="text-white font-medium pr-3">Desktop + Web + Open Source</div>
+              <div class="text-primary font-medium">Free (MIT)</div>
+              <div class="text-outline">Closed</div>
+              <div class="text-outline">Freemium</div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================================
-         SECTION 3: COMPARISON TABLE (HOVERPAD VS OTHER NOTE APPS)
+         SECTION 3: DOWNLOAD & GET STARTED
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="compare">
-      <div class="max-w-7xl mx-auto">
-        <div class="reveal-item max-w-2xl mb-12">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">HOW IT COMPARES</span>
-          </div>
-          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">HoverPad vs. Sticky Notes &amp; Heavy Note Apps.</h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
-            Big wiki tools like Notion or OneNote are great for long documents, but way too slow when you just need a floating note or quick-copy snippet right now. HoverPad fills the gap.
+    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="download">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center reveal-item">
+        <div class="lg:col-span-6 space-y-4">
+          <p class="font-mono text-[11px] text-primary tracking-widest uppercase">03 / GET HOVERPAD</p>
+          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
+            Ready in 30 seconds on Windows or Web.
+          </h2>
+          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed max-w-lg">
+            Install the native Windows desktop app for always-on-top floating windows and global hotkeys, or jump straight into the synced Web Workspace with Email, GitHub, or Discord.
+          </p>
+          <p class="text-xs text-outline leading-relaxed pt-1">
+            Beta installer note: if Windows SmartScreen displays <em>"Unknown publisher"</em>, click <span class="text-on-surface">More info &rarr; Run anyway</span>. Free open-source code signing via SignPath Foundation is pending review.
           </p>
         </div>
 
-        <div class="reveal-item rounded-3xl mica-surface border border-white/10 overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-white/10 bg-white/[0.03] font-mono text-[11px] uppercase tracking-wider text-outline">
-                  <th class="py-4 px-5 sm:px-6">Capability</th>
-                  <th class="py-4 px-5 sm:px-6 text-primary">HoverPad</th>
-                  <th class="py-4 px-5 sm:px-6">Windows Sticky Notes</th>
-                  <th class="py-4 px-5 sm:px-6">Notion / OneNote</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5 text-xs sm:text-sm">
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Pin individual notes Always-on-Top</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Built-in + Opacity Slider</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
-                </tr>
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">1-Click Line Copy &amp; <code class="font-mono text-[11px] text-primary">Alt+1..9</code></td>
-                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes + Variable Templates</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">Manual select</td>
-                </tr>
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Client-Side AES-256 Encryption</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes (Zero-Knowledge)</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
-                </tr>
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Real-Time Team Workspaces</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes (Invite Code / Link)</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-on-surface-variant">Yes</td>
-                </tr>
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Desktop App + Instant Web Workspace</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes (Synced Live)</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">Limited</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-on-surface-variant">Yes</td>
-                </tr>
-                <tr class="hover:bg-white/[0.02] transition-colors">
-                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Price &amp; License</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Free &amp; Open Source (MIT)</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-on-surface-variant">Free (Closed)</td>
-                  <td class="py-3.5 px-5 sm:px-6 text-outline">Freemium / Paid</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================================
-         SECTION 4: DOWNLOAD & GET STARTED
-         ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5 bg-surface-container-lowest/40" id="download">
-      <div class="max-w-5xl mx-auto">
-        <div class="reveal-item text-center max-w-2xl mx-auto mb-12">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">GET HOVERPAD</span>
-          </div>
-          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">Start floating your notes in 30 seconds.</h2>
-          <p class="text-sm sm:text-base text-on-surface-variant">
-            Install HoverPad on Windows 10/11 or launch the instant Web Workspace — sign in with Email, GitHub, or Discord.
-          </p>
-        </div>
-
-        <div class="reveal-item p-6 sm:p-8 rounded-3xl mica-surface border border-white/15 shadow-[0_28px_80px_rgba(0,0,0,0.55)]">
-          <div class="flex items-center justify-between mb-5">
-            <span class="font-semibold text-white text-base">Downloads &amp; Web App</span>
-            <span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-primary/20 text-primary">v2.8.2</span>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <a class="flex flex-col justify-between p-4 rounded-2xl bg-primary/15 border border-primary/40 hover:bg-primary/25 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Setup.exe" onclick="triggerDownload(event)">
-              <div class="flex items-center justify-between mb-3">
-                <span class="material-symbols-outlined text-primary text-[24px]">download</span>
-                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/20 text-primary">RECOMMENDED</span>
+        <div class="lg:col-span-6 space-y-3">
+          <a class="flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-primary/15 border border-primary/45 hover:bg-primary/25 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Setup.exe" onclick="triggerDownload(event)">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Setup.exe</span>
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/20 text-primary">v2.8.2</span>
               </div>
-              <div>
-                <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Setup.exe</div>
-                <div class="font-mono text-[11px] text-on-surface-variant mt-1">Windows 10/11 Setup Wizard • Shortcuts &amp; Auto-Update</div>
-              </div>
-            </a>
+              <div class="font-mono text-[11px] text-on-surface-variant mt-0.5">Official Windows 10/11 Setup Wizard • Auto-Update Ready</div>
+            </div>
+            <span class="material-symbols-outlined text-primary text-[22px] group-hover:translate-y-0.5 transition-transform">download</span>
+          </a>
 
-            <a class="flex flex-col justify-between p-4 rounded-2xl bg-surface-container/70 border border-white/10 hover:border-primary/40 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Portable-2.8.2.exe">
-              <div class="flex items-center justify-between mb-3">
-                <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[24px]">bolt</span>
-                <span class="font-mono text-[10px] text-outline">PORTABLE</span>
-              </div>
-              <div>
-                <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Portable.exe</div>
-                <div class="font-mono text-[11px] text-outline mt-1">No-install standalone Windows executable (x64)</div>
-              </div>
-            </a>
+          <a class="flex items-center justify-between p-4 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Portable-2.8.2.exe">
+            <div>
+              <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Portable-2.8.2.exe</div>
+              <div class="font-mono text-[11px] text-outline mt-0.5">No-install standalone Windows app (x64)</div>
+            </div>
+            <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">bolt</span>
+          </a>
 
-            <a class="flex flex-col justify-between p-4 rounded-2xl bg-surface-container/70 border border-white/10 hover:border-primary/40 transition-all group" href="src/index.html">
-              <div class="flex items-center justify-between mb-3">
-                <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[24px]">open_in_new</span>
-                <span class="font-mono text-[10px] text-outline">BROWSER</span>
-              </div>
-              <div>
-                <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad Web Workspace</div>
-                <div class="font-mono text-[11px] text-outline mt-1">Instant browser app with real-time cloud sync</div>
-              </div>
-            </a>
-          </div>
-
-          <div class="mt-5 flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-container-low/80 border border-white/5 text-xs text-on-surface-variant">
-            <span class="material-symbols-outlined text-primary text-[16px] mt-0.5 shrink-0">info</span>
-            <span><strong class="text-white/90">Beta SmartScreen Tip:</strong> If Windows shows <em>"Unknown publisher"</em> when running the beta installer, click <strong class="text-primary">More info</strong> &rarr; <strong class="text-primary">Run anyway</strong>. Free open-source code signing via SignPath Foundation is pending review.</span>
-          </div>
+          <a class="flex items-center justify-between p-4 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all group" href="src/index.html">
+            <div>
+              <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">Launch HoverPad Web Workspace</div>
+              <div class="font-mono text-[11px] text-outline mt-0.5">Instant browser app • Real-time cloud sync</div>
+            </div>
+            <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">open_in_new</span>
+          </a>
         </div>
       </div>
     </section>
