@@ -1,19 +1,18 @@
 {
-  "version": "2.8.1",
-  "releaseDate": "2026-11-27T01:22:00+08:00",
-  "title": "HoverPad v2.8.1 — New Frosted-Glass App Logo",
+  "version": "2.8.2",
+  "releaseDate": "2026-12-03T05:23:00+08:00",
+  "title": "HoverPad v2.8.2 — Unified Logo, Responsive UI, Forgot Password & Seamless OTA Relaunch",
   "mandatory": false,
   "notes": [
-    "Brand-new frosted-glass HoverPad logo across the app, website, Windows tray, and installer shortcuts.",
-    "Multi-resolution icon.ico (16-256px) for crisp taskbar and desktop icons."
+    "New unified floating-notepad HoverPad logo across app, tray, website, and Windows installer.",
+    "Silent background OTA updates with the New Update pill that cleanly relaunches the desktop app.",
+    "Fixed Notification Center dropdown visibility and Personal Notes responsive layout.",
+    "Added Forgot Password recovery, self-serve Delete Account, Check for Updates in Settings, Global Summon (Ctrl+Shift+H), and interactive checklists."
   ],
   "files": [
     "assets/icon.ico",
     "assets/icon.png",
     "src/icon.png",
-    "package.json",
-    "main.js",
-    "preload.js",
     "version.json",
     "src/index.html",
     "src/styles.css",
