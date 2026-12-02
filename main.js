@@ -16,6 +16,8 @@ process.on('unhandledRejection', (reason) => {
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main';
 const LOCAL_VERSION_FILE = path.join(__dirname, 'version.json');
+const OTA_APP_DIR = path.join(app.getPath('userData'), 'ota-app');
+const OTA_VERSION_FILE = path.join(OTA_APP_DIR, 'version.json');
 
 let mainWindow = null;
 let tray = null;
@@ -62,16 +64,42 @@ function loadDesktopState() {
 
 let desktopState = loadDesktopState();
 
-function getLocalVersionManifest() {
+function readJsonSafe(filePath) {
   try {
-    if (fs.existsSync(LOCAL_VERSION_FILE)) {
-      return JSON.parse(fs.readFileSync(LOCAL_VERSION_FILE, 'utf8'));
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, 'utf8'));
     }
-  } catch (e) {
-    console.warn('Could not read local version.json:', e);
+  } catch (_e) {
+    // Ignore malformed JSON
   }
+  return null;
+}
+
+function getActiveAppRoot() {
+  const bundled = readJsonSafe(LOCAL_VERSION_FILE);
+  const ota = readJsonSafe(OTA_VERSION_FILE);
+  const otaIndex = path.join(OTA_APP_DIR, 'src', 'index.html');
+  const otaVendor = path.join(OTA_APP_DIR, 'src', 'vendor-supabase.js');
+  if (
+    ota &&
+    ota.version &&
+    fs.existsSync(otaIndex) &&
+    fs.existsSync(otaVendor) &&
+    (!bundled || compareSemver(ota.version, bundled.version) >= 0)
+  ) {
+    return OTA_APP_DIR;
+  }
+  return __dirname;
+}
+
+function getLocalVersionManifest() {
+  const activeRoot = getActiveAppRoot();
+  const activeManifest = readJsonSafe(path.join(activeRoot, 'version.json'));
+  if (activeManifest) return activeManifest;
+  const bundledManifest = readJsonSafe(LOCAL_VERSION_FILE);
+  if (bundledManifest) return bundledManifest;
   return {
-    version: app.getVersion() || '2.7.0',
+    version: app.getVersion() || '2.8.1',
     title: 'HoverPad Desktop',
     notes: []
   };
@@ -101,7 +129,10 @@ const ALLOWED_OTA_FILES = new Set([
   'src/app.js',
   'src/note-pad.html',
   'src/note-pad.js',
-  'src/manifest.json'
+  'src/manifest.json',
+  'src/icon.png',
+  'assets/icon.png',
+  'assets/icon.ico'
 ]);
 
 const MAX_OTA_FILE_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
@@ -182,17 +213,30 @@ async function downloadAndApplyOtaUpdate(remoteManifest) {
     .map((f) => String(f || '').replace(/\\/g, '/').trim())
     .filter((f) => ALLOWED_OTA_FILES.has(f));
 
-  const targetDirs = [__dirname];
-  const secondaryInstallDir = path.join(process.env.LOCALAPPDATA || '', 'Programs', 'HoverPad');
-  if (
-    process.env.LOCALAPPDATA &&
-    fs.existsSync(secondaryInstallDir) &&
-    path.resolve(secondaryInstallDir).toLowerCase() !== path.resolve(__dirname).toLowerCase()
-  ) {
-    targetDirs.push(secondaryInstallDir);
+  // Always write OTA updates to the writable userData/ota-app directory (works even inside packaged app.asar!)
+  const targetDirs = [OTA_APP_DIR];
+  const isInsideAsar = __dirname.toLowerCase().includes('.asar');
+  if (!isInsideAsar) {
+    targetDirs.push(__dirname);
+  }
+
+  // Ensure bundled local dependencies (e.g. vendor-supabase.js) exist in OTA_APP_DIR
+  const bundledDeps = ['src/vendor-supabase.js', 'src/icon.png', 'assets/icon.png', 'assets/icon.ico'];
+  for (const depRel of bundledDeps) {
+    try {
+      const srcFile = path.join(__dirname, depRel);
+      const dstFile = path.join(OTA_APP_DIR, depRel);
+      if (fs.existsSync(srcFile) && !fs.existsSync(dstFile)) {
+        fs.mkdirSync(path.dirname(dstFile), { recursive: true });
+        fs.copyFileSync(srcFile, dstFile);
+      }
+    } catch (_e) {
+      // Ignore copy fallback errors
+    }
   }
 
   for (const safeRel of filesToSync) {
+    if (safeRel === 'version.json') continue; // Written last as atomic completion marker
     const rawBuffer = await fetchUrlBuffer(`${GITHUB_RAW_BASE}/${safeRel}`);
     for (const baseDir of targetDirs) {
       try {
@@ -210,6 +254,14 @@ async function downloadAndApplyOtaUpdate(remoteManifest) {
         console.warn(`Could not write ${safeRel} to ${baseDir}:`, writeErr.message);
       }
     }
+  }
+
+  // Always write version.json last so getActiveAppRoot() only activates a complete update
+  try {
+    fs.mkdirSync(OTA_APP_DIR, { recursive: true });
+    fs.writeFileSync(OTA_VERSION_FILE, JSON.stringify(remoteManifest, null, 2), 'utf8');
+  } catch (verErr) {
+    console.warn('Could not write OTA version.json:', verErr.message);
   }
 
   return true;
@@ -392,7 +444,7 @@ function createWindow() {
   });
 
   hardenBrowserWindow(mainWindow);
-  mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
+  mainWindow.loadFile(path.join(getActiveAppRoot(), 'src', 'index.html'));
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
@@ -473,7 +525,7 @@ function openOrFocusPinnedNoteWindow(notePayload) {
   hardenBrowserWindow(noteWin);
   pinnedNoteWindows.set(noteId, noteWin);
 
-  noteWin.loadFile(path.join(__dirname, 'src', 'note-pad.html'), {
+  noteWin.loadFile(path.join(getActiveAppRoot(), 'src', 'note-pad.html'), {
     query: { noteId }
   });
 
@@ -699,7 +751,11 @@ ipcMain.handle('updater:apply-now', () => {
 ipcMain.handle('updater:reload-app', () => {
   saveDesktopStateImmediate();
   isQuitting = true;
-  app.relaunch();
+  if (updateCheckInterval) clearInterval(updateCheckInterval);
+  globalShortcut.unregisterAll();
+  // Release single-instance lock BEFORE relaunch so the newly opened HoverPad window is never blocked
+  app.releaseSingleInstanceLock();
+  app.relaunch({ args: process.argv.slice(1).filter((a) => !a.startsWith('hoverpad://')) });
   app.exit(0);
   return true;
 });
