@@ -41,16 +41,15 @@ jobs:
           if-no-files-found: error
 
       # -----------------------------------------------------------------------
-      # SignPath Foundation Code Signing (auto-activates once secrets are set)
-      # Add these repository secrets after SignPath Foundation approves HoverPad:
-      #   SIGNPATH_API_TOKEN
-      #   SIGNPATH_ORGANIZATION_ID
-      #   SIGNPATH_PROJECT_SLUG
-      #   SIGNPATH_SIGNING_POLICY_SLUG
+      # SignPath Foundation Code Signing (auto-activates once vars.SIGNPATH_ENABLED == 'true')
+      # After SignPath Foundation approves HoverPad:
+      #   1. Add repository secrets: SIGNPATH_API_TOKEN, SIGNPATH_ORGANIZATION_ID,
+      #      SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG
+      #   2. Add repository variable: SIGNPATH_ENABLED = true
       # -----------------------------------------------------------------------
       - name: Submit artifacts to SignPath for code signing
         id: signpath
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' && startsWith(github.ref, 'refs/tags/v') }}
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
