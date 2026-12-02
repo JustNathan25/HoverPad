@@ -347,6 +347,10 @@ function togglePinDirect() {
 function setSurface() {
   demoShowcase?.playScene(0);
 }
+function closeHud() {
+  demoShowcase?.playScene(3);
+  showToast('HoverPad Minimized to Tray', 'layers');
+}
 
 // 11. Download Trigger (Official Windows NSIS Setup Wizard)
 function triggerDownload(e) {
