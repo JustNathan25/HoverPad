@@ -216,6 +216,8 @@ const el = {
 
   // Settings Toggles & Notification Center Elements
   toggleSettingAutoupdate: document.getElementById('toggle-setting-autoupdate'),
+  btnSettingsCheckUpdates: document.getElementById('btn-settings-check-updates'),
+  settingsVersionSubtitle: document.getElementById('settings-version-subtitle'),
   toggleSettingMaskSecrets: document.getElementById('toggle-setting-mask-secrets'),
   toggleSettingAutoclearClip: document.getElementById('toggle-setting-autoclear-clip'),
   toggleSettingCloseTray: document.getElementById('toggle-setting-close-tray'),
@@ -2844,6 +2846,7 @@ function compareSemverClient(vA, vB) {
 function updateVersionLabels() {
   if (el.notifCurrentVersion) el.notifCurrentVersion.textContent = `v${state.appVersion}`;
   if (el.navVersionLabel) el.navVersionLabel.textContent = `v${state.appVersion} Live`;
+  if (el.settingsVersionSubtitle) el.settingsVersionSubtitle.textContent = `Current version: v${state.appVersion}`;
 }
 
 function applyAutoUpdateUI(enabled) {
@@ -3145,9 +3148,22 @@ function initNotificationCenterAndUpdater() {
     }
   });
 
-  // Check for Updates button inside Notification Center
+  // Check for Updates button inside Notification Center & Settings
   el.btnNotifCheckUpdates?.addEventListener('click', () => {
     triggerUpdateCheck(true);
+  });
+
+  el.btnSettingsCheckUpdates?.addEventListener('click', async () => {
+    const btn = el.btnSettingsCheckUpdates;
+    const labelSpan = btn.querySelector('span:last-child');
+    btn.disabled = true;
+    if (labelSpan) labelSpan.textContent = 'Checking...';
+    try {
+      await triggerUpdateCheck(true);
+    } finally {
+      btn.disabled = false;
+      if (labelSpan) labelSpan.textContent = 'Check Now';
+    }
   });
 
   // Clear / Mark all read button
