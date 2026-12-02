@@ -229,11 +229,10 @@
         <span class="font-mono text-[10px] text-on-surface-variant uppercase tracking-wider pl-1.5 border-l border-white/15">DESKTOP</span>
       </div>
       <nav class="hidden md:flex pointer-events-auto items-center gap-1 p-1 rounded-full mica-surface border border-white/10 shadow-lg">
-        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#anatomy">Anatomy</a>
-        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#choreography">Hotkeys</a>
-        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#cli-pipeline">CLI Pipeline</a>
-        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#engine">Engine</a>
-        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#install">Install</a>
+        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#features">Features</a>
+        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#why-hoverpad">Why HoverPad</a>
+        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#compare">Compare</a>
+        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#download">Download</a>
       </nav>
       <div class="pointer-events-auto flex items-center gap-2">
         <a class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full mica-surface border border-white/15 text-on-surface hover:text-white hover:border-primary/40 font-medium text-xs transition-all" href="src/index.html">
@@ -289,15 +288,15 @@
             </a>
           </div>
 
-          <!-- Micro Specs Bar (No dot icons, clean separator) -->
+          <!-- Micro Specs Bar -->
           <div class="mt-7 sm:mt-8 flex flex-wrap items-center gap-3 sm:gap-4 font-mono text-[11px] text-outline">
-            <span>x64 &amp; ARM64</span>
+            <span>Windows 10/11 &amp; Web</span>
             <span class="text-white/20">/</span>
-            <span>6MB RAM</span>
+            <span>AES-256 E2EE</span>
             <span class="text-white/20">/</span>
-            <span>Mica &amp; Acrylic</span>
+            <span>Real-Time Cloud Sync</span>
             <span class="text-white/20">/</span>
-            <span class="text-primary/90">Live OTA Auto-Update</span>
+            <span class="text-primary/90">Free &amp; Open Source</span>
           </div>
         </div>
 
@@ -511,617 +510,278 @@
     </main>
 
     <!-- =========================================================================
-         SECTION A: THE ZERO-FOCUS ANATOMY (Exploded Layer Inspector)
+         SECTION 1: PURPOSE & CORE FEATURES
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-32 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="anatomy">
+    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="features">
       <div class="max-w-7xl mx-auto">
         <div class="reveal-item max-w-2xl mb-12 sm:mb-16">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">ARCHITECTURAL TELEMETRY</span>
-            <span class="text-white/20">•</span>
-            <span class="font-mono text-[10px] sm:text-[11px] text-on-surface-variant">WS_EX_NOACTIVATE</span>
+            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">PURPOSE &amp; FEATURES</span>
           </div>
-          <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4">The Zero-Focus Anatomy</h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed font-normal">
-            Conventional clipboard tools hijack your cursor, strip focus from Neovim or VS Code, and interrupt your keystroke train. HoverPad uses zero-focus DirectComposition layering.
+          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">Everything sticky notes should have been.</h2>
+          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
+            HoverPad was built to stop constant Alt-Tabbing. Keep important commands, checklists, meeting notes, and links floating right above your active window — synced in real time across your desktop and browser.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <!-- Left: Interactive Layer Blueprint -->
-          <div class="lg:col-span-7 reveal-item">
-            <div class="blueprint-grid rounded-3xl p-6 sm:p-10 border border-white/10 mica-surface relative overflow-hidden">
-              <div class="flex items-center justify-between mb-8 pb-4 border-b border-white/10">
-                <div class="flex items-center gap-2 font-mono text-xs text-outline">
-                  <span class="material-symbols-outlined text-primary text-[18px]">view_in_ar</span>
-                  <span>LAYER STACK VISUALIZER</span>
-                </div>
-                <span class="font-mono text-[11px] text-primary">SELECT A LAYER TO INSPECT</span>
-              </div>
-
-              <div class="space-y-4 relative" id="layer-stack">
-                <!-- Layer 01 -->
-                <div class="layer-item cursor-pointer p-4 sm:p-5 rounded-2xl bg-surface-container-low/90 border border-primary/50 transition-all hover:border-primary active:scale-[0.99] group shadow-[0_8px_30px_rgba(0,0,0,0.4)]" data-layer="topmost">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                      <span class="font-mono text-xs px-2 py-0.5 rounded bg-primary/20 text-primary font-bold">L-01</span>
-                      <span class="font-semibold text-sm sm:text-base text-white group-hover:text-primary transition-colors">WS_EX_NOACTIVATE Topmost Surface</span>
-                    </div>
-                    <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">chevron_right</span>
-                  </div>
-                  <p class="font-mono text-xs text-on-surface-variant mt-2 pl-9">Rendered via DirectComposition HW accelerated swapchain</p>
-                </div>
-
-                <!-- Layer 02 -->
-                <div class="layer-item cursor-pointer p-4 sm:p-5 rounded-2xl bg-surface-container-low/60 border border-white/10 transition-all hover:border-white/30 active:scale-[0.99] group" data-layer="winevent">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                      <span class="font-mono text-xs px-2 py-0.5 rounded bg-white/10 text-on-surface-variant font-bold">L-02</span>
-                      <span class="font-semibold text-sm sm:text-base text-white group-hover:text-primary transition-colors">Raw Input WinEvent Hook</span>
-                    </div>
-                    <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">chevron_right</span>
-                  </div>
-                  <p class="font-mono text-xs text-on-surface-variant mt-2 pl-9">Pass-through low-level keyboard chord arbiter</p>
-                </div>
-
-                <!-- Layer 03 -->
-                <div class="layer-item cursor-pointer p-4 sm:p-5 rounded-2xl bg-surface-container-low/60 border border-white/10 transition-all hover:border-white/30 active:scale-[0.99] group" data-layer="ringbuffer">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                      <span class="font-mono text-xs px-2 py-0.5 rounded bg-white/10 text-on-surface-variant font-bold">L-03</span>
-                      <span class="font-semibold text-sm sm:text-base text-white group-hover:text-primary transition-colors">Circular Memory Ring-Buffer</span>
-                    </div>
-                    <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">chevron_right</span>
-                  </div>
-                  <p class="font-mono text-xs text-on-surface-variant mt-2 pl-9">Locked fixed-size byte arena with encrypted volatile storage</p>
-                </div>
-              </div>
-
-              <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-[11px] text-outline">
-                <span>Host IDE: Uninterrupted typing cursor state</span>
-                <span class="text-secondary font-medium">ZERO FOCUS STEAL</span>
-              </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 reveal-item">
+          <!-- Feature 1 -->
+          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
+              <span class="material-symbols-outlined text-[20px]">push_pin</span>
             </div>
+            <h3 class="text-base font-semibold text-white mb-2">Always-on-Top Floating Notes</h3>
+            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              Pin any individual note to float over your code editor, browser, slides, or game. Adjust window transparency (45%–100%) so your notes stay visible without blocking your work.
+            </p>
           </div>
 
-          <!-- Right: Dynamic Spec Card -->
-          <div class="lg:col-span-5 reveal-item">
-            <div class="p-6 sm:p-8 rounded-3xl mica-surface border border-white/15 shadow-2xl relative" id="layer-detail-box">
-              <div class="flex items-center justify-between mb-4">
-                <span class="font-mono text-[11px] text-primary uppercase font-bold tracking-wider" id="detail-tag">SYSTEM SPECIFICATION</span>
-                <span class="font-mono text-[11px] text-outline" id="detail-id">HOOK_ID: 0x88F0</span>
-              </div>
-              <h3 class="text-xl sm:text-2xl font-bold text-white mb-3" id="detail-title">WS_EX_NOACTIVATE Topmost Surface</h3>
-              <p class="text-sm text-on-surface-variant mb-6 leading-relaxed" id="detail-desc">
-                HoverPad requests the desktop window manager to map the floating surface with the WS_EX_NOACTIVATE bitmask flag. The foreground process (your terminal, editor, or browser) never receives a WM_KILLFOCUS notification.
-              </p>
-              <div class="rounded-xl bg-surface-container-lowest/90 border border-white/10 p-4 font-mono text-xs text-primary mb-6 overflow-x-auto" id="detail-code">
-                <code>CreateWindowExW(
-  WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
-  L"HoverPadMicaHost", nullptr, WS_POPUP,
-  x, y, w, h, nullptr, nullptr, hInstance, nullptr
-);</code>
-              </div>
-              <div class="grid grid-cols-2 gap-3 font-mono text-xs">
-                <div class="p-3 rounded-lg bg-surface-container-low border border-white/5">
-                  <div class="text-outline text-[10px] uppercase">Latency</div>
-                  <div class="text-white font-semibold text-sm mt-0.5" id="detail-stat1">&lt; 0.8ms</div>
-                </div>
-                <div class="p-3 rounded-lg bg-surface-container-low border border-white/5">
-                  <div class="text-outline text-[10px] uppercase">Overhead</div>
-                  <div class="text-white font-semibold text-sm mt-0.5" id="detail-stat2">0 ctx switches</div>
-                </div>
-              </div>
+          <!-- Feature 2 -->
+          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
+              <span class="material-symbols-outlined text-[20px]">bolt</span>
             </div>
+            <h3 class="text-base font-semibold text-white mb-2">1-Click Line-by-Line Quick Copy</h3>
+            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              Every line in a note becomes an instant copyable snippet. Click any line or press <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Alt+1..9</kbd> to copy commands, links, or <code class="text-primary font-mono text-[11px]">{{variable}}</code> templates.
+            </p>
+          </div>
+
+          <!-- Feature 3 -->
+          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
+              <span class="material-symbols-outlined text-[20px]">group</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Real-Time Team Workspaces</h3>
+            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              Create separate workspaces for personal notes or team projects. Invite teammates in seconds with an 8-character code or 1-click join link and watch edits sync live.
+            </p>
+          </div>
+
+          <!-- Feature 4 -->
+          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
+              <span class="material-symbols-outlined text-[20px]">enhanced_encryption</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Client-Side AES-256 Encryption</h3>
+            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              Lock sensitive notes, API keys, and tokens with local AES-256-GCM encryption before they ever sync. Passphrases never leave your device, and copied secrets can auto-wipe from your clipboard.
+            </p>
+          </div>
+
+          <!-- Feature 5 -->
+          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
+              <span class="material-symbols-outlined text-[20px]">checklist</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Interactive Checklists &amp; History</h3>
+            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              Write <code class="text-primary font-mono text-[11px]">- [ ]</code> tasks and check them off directly in Quick Copy mode. Includes soft-delete Trash recovery, version history, and JSON/Markdown exports.
+            </p>
+          </div>
+
+          <!-- Feature 6 -->
+          <div class="p-6 rounded-2xl mica-surface border border-white/10 hover:border-primary/40 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary mb-4">
+              <span class="material-symbols-outlined text-[20px]">keyboard</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Global Hotkeys &amp; Silent Updates</h3>
+            <p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              Summon HoverPad anywhere with <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Ctrl+Shift+H</kbd>, quick-paste your clipboard with <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Ctrl+Shift+V</kbd>, and update seamlessly with 1-click relaunch.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================================
-         SECTION B: ZERO-LATENCY KEYBOARD CHOREOGRAPHY (Interactive Lab)
+         SECTION 2: WHY HOVERPAD BEATS TRADITIONAL STICKY NOTES
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-32 px-4 sm:px-8 md:px-12 lg:px-20" id="choreography">
+    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5 bg-surface-container-lowest/40" id="why-hoverpad">
       <div class="max-w-7xl mx-auto">
         <div class="reveal-item max-w-2xl mb-12 sm:mb-16">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">HOTKEY CHOREOGRAPHY</span>
-            <span class="text-white/20">•</span>
-            <span class="font-mono text-[10px] sm:text-[11px] text-on-surface-variant">TACTILE COMMAND LAB</span>
+            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">WHY SWITCH</span>
           </div>
-          <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4">Zero-Latency Muscle Memory</h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed font-normal">
-            Test the tactile hotkey chords in real-time. HoverPad maps directly to subconscious keyboard habits, eliminating drag, right-click, and modal interruption.
+          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">Why HoverPad is better than traditional sticky notes.</h2>
+          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
+            Built-in desktop sticky notes disappear behind other windows the second you click away, lack security, and trap your notes on one machine. HoverPad fixes every one of those frustrations.
           </p>
         </div>
 
-        <!-- Interactive Keyboard Playground -->
-        <div class="reveal-item rounded-3xl mica-surface border border-white/15 p-6 sm:p-10 shadow-2xl">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <!-- Interactive Preset Selector -->
-            <div class="lg:col-span-4 space-y-3">
-              <div class="font-mono text-xs text-outline uppercase tracking-wider mb-2">Select Shortcut Workflow:</div>
-              <button class="flow-btn w-full text-left p-4 rounded-2xl bg-surface-container-high/80 border border-primary/50 text-white transition-all active:scale-[0.98]" data-keys="Alt,Space" data-result="HUD summoned silently on active monitor cursor point." data-title="Summon Chord">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="font-semibold text-sm">Summon Chord</span>
-                  <span class="font-mono text-xs text-primary font-medium">Alt + Space</span>
-                </div>
-                <p class="text-xs text-on-surface-variant">Wakes the HUD overlay instantly without stealing focus</p>
-              </button>
-              <button class="flow-btn w-full text-left p-4 rounded-2xl bg-surface-container-low/60 border border-white/5 text-on-surface-variant hover:text-white hover:border-white/20 transition-all active:scale-[0.98]" data-keys="1" data-result="Dispatched Slot 1 into clipboard and automatically concealed HUD." data-title="Hot-Slot Dispatch">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="font-semibold text-sm">Hot-Slot Dispatch</span>
-                  <span class="font-mono text-xs text-outline font-medium">1 – 4</span>
-                </div>
-                <p class="text-xs text-on-surface-variant">Copies numbered buffer directly to native clipboard</p>
-              </button>
-              <button class="flow-btn w-full text-left p-4 rounded-2xl bg-surface-container-low/60 border border-white/5 text-on-surface-variant hover:text-white hover:border-white/20 transition-all active:scale-[0.98]" data-keys="/" data-result="Instant search filter activated; input cursor ready for regex tokens." data-title="Token Filter Recall">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="font-semibold text-sm">Token Filter Recall</span>
-                  <span class="font-mono text-xs text-outline font-medium">/</span>
-                </div>
-                <p class="text-xs text-on-surface-variant">Jump straight into fuzzy search for tokens and commands</p>
-              </button>
-              <button class="flow-btn w-full text-left p-4 rounded-2xl bg-surface-container-low/60 border border-white/5 text-on-surface-variant hover:text-white hover:border-white/20 transition-all active:scale-[0.98]" data-keys="Escape" data-result="Overlay smoothly dismissed with zero residue. Active app intact." data-title="Silent Discard">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="font-semibold text-sm">Silent Discard</span>
-                  <span class="font-mono text-xs text-outline font-medium">Esc</span>
-                </div>
-                <p class="text-xs text-on-surface-variant">Dismisses overlay instantly back into zero-resource daemon</p>
-              </button>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 reveal-item">
+          <!-- Traditional Sticky Notes -->
+          <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-low/60 border border-white/10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-outline">
+                <span class="material-symbols-outlined text-[19px]">sticky_note_2</span>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-white/80">Traditional Sticky Notes</h3>
+                <span class="font-mono text-[11px] text-outline">Windows Sticky Notes / Basic Notepads</span>
+              </div>
             </div>
+            <ul class="space-y-3.5 text-sm text-on-surface-variant">
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>Instantly buried behind your browser, IDE, or meeting window when you click away.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>Manual highlight-and-copy every time you need a command, link, or snippet.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>No end-to-end encryption — sensitive API keys and passwords sit in plain text.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>Solo-only with no real-time shared workspaces or team invite links.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">close</span><span>No version history, no dynamic snippet variables, and messy desktop clutter.</span></li>
+            </ul>
+          </div>
 
-            <!-- Virtual Keyboard & Feed -->
-            <div class="lg:col-span-8 flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl bg-surface-container-lowest/80 border border-white/10">
-              <!-- Keycap Display Stage -->
-              <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 my-8" id="virtual-keycaps">
-                <div class="keycap px-4 sm:px-6 py-3 sm:py-4 rounded-xl font-mono text-sm sm:text-base font-semibold bg-primary text-on-primary border border-white/20 shadow-[0_4px_16px_rgba(62,144,255,0.4)] transition-all">Alt</div>
-                <span class="text-outline font-mono text-xl">+</span>
-                <div class="keycap px-4 sm:px-6 py-3 sm:py-4 rounded-xl font-mono text-sm sm:text-base font-semibold bg-primary text-on-primary border border-white/20 shadow-[0_4px_16px_rgba(62,144,255,0.4)] transition-all">Space</div>
+          <!-- HoverPad -->
+          <div class="p-6 sm:p-8 rounded-3xl mica-surface border border-primary/35 shadow-[0_24px_70px_rgba(0,0,0,0.55)]">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/40 flex items-center justify-center">
+                <img src="assets/icon.png" alt="HoverPad" class="w-5 h-5 rounded-[5px] object-cover" />
               </div>
-              <!-- Output Telemetry Console -->
-              <div class="w-full p-4 rounded-xl bg-surface-container-low/90 border border-white/5 font-mono text-xs">
-                <div class="flex items-center justify-between text-outline text-[11px] mb-2 pb-1.5 border-b border-white/5">
-                  <span>ACTION DISPATCHER FEED</span>
-                  <span class="text-primary font-medium">DISPATCH OK</span>
-                </div>
-                <p class="text-white text-xs sm:text-sm font-medium" id="flow-telemetry-text">HUD summoned silently on active monitor cursor point.</p>
+              <div>
+                <h3 class="text-base font-semibold text-white">HoverPad Desktop &amp; Web</h3>
+                <span class="font-mono text-[11px] text-primary">Purpose-built for speed, focus &amp; collaboration</span>
               </div>
             </div>
+            <ul class="space-y-3.5 text-sm text-on-surface">
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>True Always-on-Top Pinning:</strong> Float individual notes over any app with adjustable opacity.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Instant 1-Click Line Copy:</strong> Click any line or press <kbd class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-mono text-[11px]">Alt+1..9</kbd> without selecting text.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Zero-Knowledge AES-256 E2EE:</strong> Encrypt private notes locally + auto-mask secrets on screen.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Live Cloud Sync &amp; Team Workspaces:</strong> Access across Desktop &amp; Web via Email, GitHub, or Discord.</span></li>
+              <li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">check_circle</span><span><strong>Built-In Safety Net:</strong> Revision history, Trash restore, and 1-click workspace backups.</span></li>
+            </ul>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================================
-         SECTION: CLI PIPELINE STREAMING (Terminal Simulator + Synchronized HUD)
+         SECTION 3: COMPARISON TABLE (HOVERPAD VS OTHER NOTE APPS)
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-32 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="cli-pipeline">
+    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="compare">
       <div class="max-w-7xl mx-auto">
-        <div class="reveal-item max-w-3xl mb-12 sm:mb-16">
+        <div class="reveal-item max-w-2xl mb-12">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">UNIX PIPELINES // ZERO-CONTEXT SWITCHING</span>
-            <span class="text-white/20">•</span>
-            <span class="font-mono text-[10px] sm:text-[11px] text-on-surface-variant">CLI COMPANION</span>
+            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">HOW IT COMPARES</span>
           </div>
-          <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4">
-            Pipe into Muscle Memory.<br />
-            CLI Clipboard Streaming.
-          </h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed font-normal">
-            HoverPad's lightweight companion CLI (<code class="text-primary font-mono bg-white/5 px-1.5 py-0.5 rounded">hoverpad</code> / <code class="text-primary font-mono bg-white/5 px-1.5 py-0.5 rounded">hp</code>) integrates directly into bash, zsh, and PowerShell pipelines. Pipe stdin directly into quick-access numbered slots, grep secrets silently, or stream stdout into your active desktop buffer without leaving the terminal.
+          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">HoverPad vs. Sticky Notes &amp; Heavy Note Apps.</h2>
+          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
+            Big wiki tools like Notion or OneNote are great for long documents, but way too slow when you just need a floating note or quick-copy snippet right now. HoverPad fills the gap.
           </p>
         </div>
 
-        <!-- Preset Pipeline Selector Tabs -->
-        <div class="reveal-item grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-          <button class="cli-preset-btn text-left p-3.5 rounded-2xl bg-surface-container-high border border-primary/50 transition-all active:scale-[0.98] group" data-cmd="git diff --stat | hp --slot 1" data-preset="1">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-mono text-[10px] uppercase font-bold text-primary">01. Pipe to Slot</span>
-              <span class="font-mono text-[10px] text-outline">SLOT #1</span>
-            </div>
-            <code class="block font-mono text-xs text-white truncate font-medium group-hover:text-primary transition-colors">git diff --stat | hp --slot 1</code>
-          </button>
-          <button class="cli-preset-btn text-left p-3.5 rounded-2xl bg-surface-container-low/60 border border-white/5 hover:border-white/20 transition-all active:scale-[0.98] group" data-cmd="curl -s api.internal/keys | jq -r '.token' | hp --secret" data-preset="2">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-mono text-[10px] uppercase font-bold text-outline">02. Stream Key</span>
-              <span class="font-mono text-[10px] text-outline">SLOT #4</span>
-            </div>
-            <code class="block font-mono text-xs text-on-surface-variant truncate font-medium group-hover:text-white transition-colors">curl -s api/keys | jq | hp --secret</code>
-          </button>
-          <button class="cli-preset-btn text-left p-3.5 rounded-2xl bg-surface-container-low/60 border border-white/5 hover:border-white/20 transition-all active:scale-[0.98] group" data-cmd="docker logs -f app 2>&amp;1 | hp --tail 10" data-preset="3">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-mono text-[10px] uppercase font-bold text-outline">03. Tail Logs</span>
-              <span class="font-mono text-[10px] text-outline">RING-BUFFER</span>
-            </div>
-            <code class="block font-mono text-xs text-on-surface-variant truncate font-medium group-hover:text-white transition-colors">docker logs -f app | hp --tail 10</code>
-          </button>
-          <button class="cli-preset-btn text-left p-3.5 rounded-2xl bg-surface-container-low/60 border border-white/5 hover:border-white/20 transition-all active:scale-[0.98] group" data-cmd="hp --get 2 | xargs deploy" data-preset="4">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-mono text-[10px] uppercase font-bold text-outline">04. Stdout Paste</span>
-              <span class="font-mono text-[10px] text-outline">SLOT #2</span>
-            </div>
-            <code class="block font-mono text-xs text-on-surface-variant truncate font-medium group-hover:text-white transition-colors">hp --get 2 | xargs deploy</code>
-          </button>
-        </div>
-
-        <!-- Interactive Terminal + Synchronized HUD Stage -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <!-- Left: Realistic Terminal Window Simulator -->
-          <div class="lg:col-span-7 reveal-item">
-            <div class="rounded-3xl bg-surface-container-lowest/95 border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.7)] overflow-hidden">
-              <!-- Terminal Titlebar -->
-              <div class="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-white/10 bg-[#16171b]/90 select-none">
-                <div class="flex items-center gap-2">
-                  <div class="w-3 h-3 rounded-full bg-white/20"></div>
-                  <div class="w-3 h-3 rounded-full bg-white/15"></div>
-                  <div class="w-3 h-3 rounded-full bg-white/10"></div>
-                  <span class="font-mono text-xs text-outline ml-2.5 truncate">user@station: ~ / dev / pipeline</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-white/10 text-outline hover:text-white font-mono text-[11px] transition-colors" id="cli-copy-btn" onclick="copyActiveCliCommand()" title="Copy command to clipboard">
-                    <span class="material-symbols-outlined text-[14px]">content_copy</span>
-                    <span>Copy CLI</span>
-                  </button>
-                  <button class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container font-mono text-[11px] font-semibold transition-all active:scale-95" id="cli-run-btn" onclick="runActivePipeline()">
-                    <span class="material-symbols-outlined text-[14px]">play_arrow</span>
-                    <span>Simulate Pipe</span>
-                  </button>
-                </div>
-              </div>
-              <!-- Terminal Content / Buffer Body -->
-              <div class="p-4 sm:p-6 font-mono text-xs text-on-surface space-y-3.5 min-h-[340px] flex flex-col justify-between">
-                <div>
-                  <!-- Shell History Context -->
-                  <div class="text-outline/70 pb-2 border-b border-white/5 space-y-1">
-                    <div>HoverPad CLI Companion v2.7 (x86_64-pc-windows-msvc)</div>
-                    <div>FIFO socket: \\.\pipe\hoverpad_ipc_9824 [CONNECTED]</div>
-                  </div>
-                  <!-- Active Command Line -->
-                  <div class="mt-4 flex items-center gap-2 flex-wrap">
-                    <span class="text-primary font-bold select-none">$</span>
-                    <span class="text-white font-semibold" id="cli-active-cmd">git diff --stat | hp --slot 1</span>
-                    <span class="inline-block w-2 h-4 bg-primary cursor-blink ml-0.5"></span>
-                  </div>
-                  <!-- Dynamic Terminal Stderr / Stdout Output Block -->
-                  <div class="mt-4 p-3.5 rounded-xl bg-surface-container-low/70 border border-white/5 text-xs font-mono space-y-1.5 transition-all overflow-x-auto" id="cli-stdout-feed">
-                    <div class="text-outline"># Capturing diff summary into slot buffer...</div>
-                    <div class="text-on-surface"> src/daemon.cpp      |  48 +++++++++++++++++-</div>
-                    <div class="text-on-surface"> include/mica.h      |  12 ++--</div>
-                    <div class="text-on-surface"> 2 files changed, 52 insertions(+), 8 deletions(-)</div>
-                    <div class="text-primary/90 mt-2">[hp:daemon] mapped 412 bytes to slot #1 via shared-memory FIFO in 0.2ms</div>
-                    <div class="text-secondary font-medium mt-1">✓ RETURN 0 (OK) — Desktop HUD Slot 1 Synchronized</div>
-                  </div>
-                </div>
-                <!-- Terminal Footer Info Bar -->
-                <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-outline">
-                  <div class="flex items-center gap-2">
-                    <span>IPC PROTOCOL: IPC_MICA_V2</span>
-                    <span class="text-white/20">/</span>
-                    <span>NON-BLOCKING</span>
-                  </div>
-                  <span class="text-primary font-medium" id="cli-status-indicator">READY FOR PIPING</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Synchronized Companion HoverPad HUD Preview -->
-          <div class="lg:col-span-5 reveal-item">
-            <div class="space-y-4">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 font-mono text-xs text-outline">
-                  <span class="material-symbols-outlined text-primary text-[18px]">sync_saved_locally</span>
-                  <span>SYNCHRONIZED HUD PREVIEW</span>
-                </div>
-                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/20 text-primary font-semibold">LIVE MIRROR</span>
-              </div>
-              <!-- Mini HUD Card that reflects pipe updates -->
-              <div class="rounded-2xl mica-surface border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-4 transition-all duration-300" id="cli-sync-hud">
-                <!-- Titlebar -->
-                <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-white/10">
-                  <div class="flex items-center gap-2">
-                    <img src="assets/icon.png" alt="HoverPad" style="width:20px;height:20px;border-radius:22%;object-fit:cover;" />
-                    <span class="font-semibold text-xs text-white">HoverPad HUD</span>
-                    <span class="font-mono text-[9px] uppercase px-1.5 py-0.2 rounded bg-white/10 text-primary font-medium">STREAMING</span>
-                  </div>
-                  <span class="font-mono text-[10px] text-outline" id="cli-hud-updated-slot">Slot 1 Updated</span>
-                </div>
-                <!-- Piped Slots Visualization -->
-                <div class="space-y-1.5 font-mono text-xs">
-                  <!-- Slot 1 -->
-                  <div class="cli-hud-slot flex items-center justify-between p-2 rounded-xl bg-surface-container/70 border border-primary/40 transition-all" id="cli-slot-1">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="font-mono text-xs text-primary font-bold bg-primary/20 px-1.5 py-0.5 rounded shrink-0">1</span>
-                      <div class="flex flex-col min-w-0">
-                        <span class="text-[11px] text-white font-medium truncate" id="cli-slot-1-title">Git Diff Stat</span>
-                        <span class="text-[10px] text-on-surface-variant truncate" id="cli-slot-1-body">2 files changed, 52 insertions(+), 8 deletions(-)</span>
-                      </div>
-                    </div>
-                    <span class="material-symbols-outlined text-[14px] text-primary shrink-0">input</span>
-                  </div>
-                  <!-- Slot 2 -->
-                  <div class="cli-hud-slot flex items-center justify-between p-2 rounded-xl bg-surface-container/40 border border-transparent transition-all" id="cli-slot-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="font-mono text-xs text-outline font-bold bg-white/5 px-1.5 py-0.5 rounded shrink-0">2</span>
-                      <div class="flex flex-col min-w-0">
-                        <span class="text-[11px] text-on-surface truncate" id="cli-slot-2-title">Staging Healthcheck</span>
-                        <span class="text-[10px] text-on-surface-variant truncate" id="cli-slot-2-body">https://api.hoverpad.dev/v2/health</span>
-                      </div>
-                    </div>
-                    <span class="material-symbols-outlined text-[14px] text-outline shrink-0">content_copy</span>
-                  </div>
-                  <!-- Slot 3 -->
-                  <div class="cli-hud-slot flex items-center justify-between p-2 rounded-xl bg-surface-container/40 border border-transparent transition-all" id="cli-slot-3">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="font-mono text-xs text-outline font-bold bg-white/5 px-1.5 py-0.5 rounded shrink-0">3</span>
-                      <div class="flex flex-col min-w-0">
-                        <span class="text-[11px] text-on-surface truncate" id="cli-slot-3-title">Container Tail</span>
-                        <span class="text-[10px] text-on-surface-variant truncate" id="cli-slot-3-body">winget upgrade --all --silent</span>
-                      </div>
-                    </div>
-                    <span class="material-symbols-outlined text-[14px] text-outline shrink-0">content_copy</span>
-                  </div>
-                  <!-- Slot 4 -->
-                  <div class="cli-hud-slot flex items-center justify-between p-2 rounded-xl bg-surface-container/40 border border-transparent transition-all" id="cli-slot-4">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="font-mono text-xs text-outline font-bold bg-white/5 px-1.5 py-0.5 rounded shrink-0">4</span>
-                      <div class="flex flex-col min-w-0">
-                        <span class="text-[11px] text-on-surface truncate" id="cli-slot-4-title">Vault Token</span>
-                        <span class="text-[10px] text-on-surface-variant truncate" id="cli-slot-4-body">HP_TOKEN=••••••••••••••••••••</span>
-                      </div>
-                    </div>
-                    <span class="material-symbols-outlined text-[14px] text-outline shrink-0">lock</span>
-                  </div>
-                </div>
-                <div class="mt-3 pt-2 border-t border-white/5 flex items-center justify-between font-mono text-[10px] text-outline">
-                  <span>Zero focus steal on terminal</span>
-                  <span class="text-secondary font-medium">IPC STREAM COMPLETE</span>
-                </div>
-              </div>
-              <!-- Documentation micro snippet -->
-              <div class="p-4 rounded-2xl bg-surface-container-low/70 border border-white/10 font-mono text-xs">
-                <div class="text-outline text-[10px] uppercase font-bold mb-1.5">CLI Quick Installation</div>
-                <p class="text-on-surface-variant text-[11px] mb-2 leading-relaxed">The companion CLI ships bundled inside the standard installer or can be symlinked independently via PowerShell or Scoop.</p>
-                <div class="bg-surface-container-lowest p-2 rounded-lg border border-white/5 text-primary flex items-center justify-between">
-                  <span class="truncate">hp --help &amp;&amp; hp --daemon</span>
-                  <button class="text-outline hover:text-white ml-2 transition-colors" onclick="copySnippet('hp --help && hp --daemon', 'CLI Help command copied')">
-                    <span class="material-symbols-outlined text-[14px]">content_copy</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+        <div class="reveal-item rounded-3xl mica-surface border border-white/10 overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/10 bg-white/[0.03] font-mono text-[11px] uppercase tracking-wider text-outline">
+                  <th class="py-4 px-5 sm:px-6">Capability</th>
+                  <th class="py-4 px-5 sm:px-6 text-primary">HoverPad</th>
+                  <th class="py-4 px-5 sm:px-6">Windows Sticky Notes</th>
+                  <th class="py-4 px-5 sm:px-6">Notion / OneNote</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5 text-xs sm:text-sm">
+                <tr class="hover:bg-white/[0.02] transition-colors">
+                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Pin individual notes Always-on-Top</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Built-in + Opacity Slider</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02] transition-colors">
+                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">1-Click Line Copy &amp; <code class="font-mono text-[11px] text-primary">Alt+1..9</code></td>
+                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes + Variable Templates</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">Manual select</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02] transition-colors">
+                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Client-Side AES-256 Encryption</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes (Zero-Knowledge)</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02] transition-colors">
+                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Real-Time Team Workspaces</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes (Invite Code / Link)</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">No</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-on-surface-variant">Yes</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02] transition-colors">
+                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Desktop App + Instant Web Workspace</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Yes (Synced Live)</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">Limited</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-on-surface-variant">Yes</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02] transition-colors">
+                  <td class="py-3.5 px-5 sm:px-6 font-medium text-white">Price &amp; License</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-secondary font-medium">Free &amp; Open Source (MIT)</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-on-surface-variant">Free (Closed)</td>
+                  <td class="py-3.5 px-5 sm:px-6 text-outline">Freemium / Paid</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================================
-         SECTION C: BENCHMARKS & NATIVE ARCHITECTURE
+         SECTION 4: DOWNLOAD & GET STARTED
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-32 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="engine">
-      <div class="max-w-7xl mx-auto">
-        <div class="reveal-item max-w-2xl mb-12 sm:mb-16">
+    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5 bg-surface-container-lowest/40" id="download">
+      <div class="max-w-5xl mx-auto">
+        <div class="reveal-item text-center max-w-2xl mx-auto mb-12">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">PERFORMANCE BENCHMARKS</span>
-            <span class="text-white/20">•</span>
-            <span class="font-mono text-[10px] sm:text-[11px] text-on-surface-variant">NATIVE C++ VS ELECTRON</span>
+            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">GET HOVERPAD</span>
           </div>
-          <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4">
-            Built for Speed.<br />
-            Zero Focus Interruption.
-          </h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed font-normal">
-            Modern productivity utilities routinely consume 400MB+ for a single tray icon. HoverPad stays ultra-lightweight with live Over-the-Air GitHub auto-updates and AES-256 end-to-end encryption.
+          <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4">Start floating your notes in 30 seconds.</h2>
+          <p class="text-sm sm:text-base text-on-surface-variant">
+            Install HoverPad on Windows 10/11 or launch the instant Web Workspace — sign in with Email, GitHub, or Discord.
           </p>
         </div>
 
-        <!-- Side-by-side Telemetry Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <!-- Metric 1: RAM -->
-          <div class="reveal-item p-6 sm:p-8 rounded-3xl mica-surface border border-white/15 relative">
-            <div class="font-mono text-[11px] text-outline uppercase mb-2">Memory Consumption</div>
-            <div class="flex items-baseline gap-2 mb-4">
-              <span class="text-4xl sm:text-5xl font-bold text-white font-mono">6</span>
-              <span class="text-sm font-mono text-primary font-semibold">MB</span>
-            </div>
-            <div class="space-y-2 mb-6">
-              <div>
-                <div class="flex justify-between text-xs font-mono text-outline mb-1">
-                  <span>HoverPad HUD</span>
-                  <span class="text-primary font-bold">6 MB</span>
-                </div>
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full bg-primary rounded-full" style="width: 2%"></div>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between text-xs font-mono text-outline mb-1">
-                  <span>Heavy Alternatives</span>
-                  <span class="text-error font-medium">420 MB</span>
-                </div>
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full bg-error/70 rounded-full" style="width: 95%"></div>
-                </div>
-              </div>
-            </div>
-            <p class="font-mono text-[11px] text-on-surface-variant">70× lower working set footprint compared to standard web-wrapped utilities.</p>
+        <div class="reveal-item p-6 sm:p-8 rounded-3xl mica-surface border border-white/15 shadow-[0_28px_80px_rgba(0,0,0,0.55)]">
+          <div class="flex items-center justify-between mb-5">
+            <span class="font-semibold text-white text-base">Downloads &amp; Web App</span>
+            <span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-primary/20 text-primary">v2.8.2</span>
           </div>
 
-          <!-- Metric 2: Invocation Latency -->
-          <div class="reveal-item p-6 sm:p-8 rounded-3xl mica-surface border border-white/15 relative">
-            <div class="font-mono text-[11px] text-outline uppercase mb-2">Overlay Paint Latency</div>
-            <div class="flex items-baseline gap-2 mb-4">
-              <span class="text-4xl sm:text-5xl font-bold text-white font-mono">2.4</span>
-              <span class="text-sm font-mono text-primary font-semibold">ms</span>
-            </div>
-            <div class="space-y-2 mb-6">
-              <div>
-                <div class="flex justify-between text-xs font-mono text-outline mb-1">
-                  <span>HoverPad</span>
-                  <span class="text-primary font-bold">2.4 ms</span>
-                </div>
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full bg-primary rounded-full" style="width: 2.4%"></div>
-                </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <a class="flex flex-col justify-between p-4 rounded-2xl bg-primary/15 border border-primary/40 hover:bg-primary/25 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Setup.exe" onclick="triggerDownload(event)">
+              <div class="flex items-center justify-between mb-3">
+                <span class="material-symbols-outlined text-primary text-[24px]">download</span>
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/20 text-primary">RECOMMENDED</span>
               </div>
               <div>
-                <div class="flex justify-between text-xs font-mono text-outline mb-1">
-                  <span>IPC + DOM Relay</span>
-                  <span class="text-error font-medium">180 ms</span>
-                </div>
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full bg-error/70 rounded-full" style="width: 88%"></div>
-                </div>
+                <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Setup.exe</div>
+                <div class="font-mono text-[11px] text-on-surface-variant mt-1">Windows 10/11 Setup Wizard • Shortcuts &amp; Auto-Update</div>
               </div>
-            </div>
-            <p class="font-mono text-[11px] text-on-surface-variant">First-frame presented within current display VSync interval (144Hz ready).</p>
-          </div>
+            </a>
 
-          <!-- Metric 3: Battery Impact -->
-          <div class="reveal-item p-6 sm:p-8 rounded-3xl mica-surface border border-white/15 relative">
-            <div class="font-mono text-[11px] text-outline uppercase mb-2">Idle CPU &amp; Battery Impact</div>
-            <div class="flex items-baseline gap-2 mb-4">
-              <span class="text-4xl sm:text-5xl font-bold text-white font-mono">0.01</span>
-              <span class="text-sm font-mono text-primary font-semibold">%</span>
-            </div>
-            <div class="space-y-2 mb-6">
-              <div>
-                <div class="flex justify-between text-xs font-mono text-outline mb-1">
-                  <span>HoverPad Daemon</span>
-                  <span class="text-primary font-bold">0.01%</span>
-                </div>
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full bg-primary rounded-full" style="width: 1%"></div>
-                </div>
+            <a class="flex flex-col justify-between p-4 rounded-2xl bg-surface-container/70 border border-white/10 hover:border-primary/40 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Portable-2.8.2.exe">
+              <div class="flex items-center justify-between mb-3">
+                <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[24px]">bolt</span>
+                <span class="font-mono text-[10px] text-outline">PORTABLE</span>
               </div>
               <div>
-                <div class="flex justify-between text-xs font-mono text-outline mb-1">
-                  <span>Node.js Polling</span>
-                  <span class="text-error font-medium">3.2%</span>
-                </div>
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full bg-error/70 rounded-full" style="width: 72%"></div>
-                </div>
+                <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Portable.exe</div>
+                <div class="font-mono text-[11px] text-outline mt-1">No-install standalone Windows executable (x64)</div>
               </div>
-            </div>
-            <p class="font-mono text-[11px] text-on-surface-variant">Event-driven MsgWaitForMultipleObjects ensures true zero wakeups during sleep.</p>
-          </div>
-        </div>
-      </div>
-    </section>
+            </a>
 
-    <!-- =========================================================================
-         SECTION D: FRICTIONLESS DISTRIBUTION & VERIFICATION
-         ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-32 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="install">
-      <div class="max-w-7xl mx-auto">
-        <div class="reveal-item max-w-2xl mb-12 sm:mb-16">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/70 border border-white/10 mb-4">
-            <span class="font-mono text-[10px] sm:text-[11px] text-primary tracking-wide uppercase">RELEASE STATION</span>
-            <span class="text-white/20">•</span>
-            <span class="font-mono text-[10px] sm:text-[11px] text-on-surface-variant">SMART APP CONTROL SAFE</span>
-          </div>
-          <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4">Frictionless Distribution</h2>
-          <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed font-normal">
-            Install the Windows Desktop App in one click or via PowerShell, or launch the full HoverPad Collaborative Workspace directly in your browser.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <!-- Left: Package Managers Terminal -->
-          <div class="lg:col-span-7 reveal-item">
-            <div class="rounded-3xl bg-surface-container-lowest/90 border border-white/15 p-6 sm:p-8 shadow-2xl relative">
-              <div class="flex items-center justify-between pb-4 mb-6 border-b border-white/10">
-                <div class="flex items-center gap-2">
-                  <div class="w-3 h-3 rounded-full bg-white/20"></div>
-                  <div class="w-3 h-3 rounded-full bg-white/15"></div>
-                  <div class="w-3 h-3 rounded-full bg-white/10"></div>
-                  <span class="font-mono text-xs text-outline ml-2">powershell / terminal</span>
-                </div>
-                <span class="font-mono text-[11px] text-primary">v2.8.2 (STABLE)</span>
+            <a class="flex flex-col justify-between p-4 rounded-2xl bg-surface-container/70 border border-white/10 hover:border-primary/40 transition-all group" href="src/index.html">
+              <div class="flex items-center justify-between mb-3">
+                <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[24px]">open_in_new</span>
+                <span class="font-mono text-[10px] text-outline">BROWSER</span>
               </div>
-
-              <div class="space-y-4 font-mono text-xs">
-                <!-- 1-Line PowerShell Installer (Recommended) -->
-                <div class="group flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low border border-primary/30 hover:border-primary transition-all cursor-pointer" onclick="copySnippet('irm https://raw.githubusercontent.com/JustNathan25/HoverPad/main/install-hoverpad.ps1 | iex', '1-Click PowerShell Installer Copied!')">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-primary text-[11px] uppercase font-semibold w-16 shrink-0">pwsh</span>
-                    <span class="text-white font-medium truncate">irm https://raw.githubusercontent.com/JustNathan25/HoverPad/main/install-hoverpad.ps1 | iex</span>
-                  </div>
-                  <span class="material-symbols-outlined text-[16px] text-outline group-hover:text-primary transition-colors ml-2 shrink-0">content_copy</span>
-                </div>
-
-                <!-- Git Clone + Electron -->
-                <div class="group flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low border border-white/5 hover:border-primary/40 transition-all cursor-pointer" onclick="copySnippet('git clone https://github.com/JustNathan25/HoverPad.git && cd HoverPad && npm install && npm start', 'Git Clone Command Copied!')">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-outline text-[11px] uppercase w-16 shrink-0">git</span>
-                    <span class="text-white font-medium truncate">$ git clone https://github.com/JustNathan25/HoverPad.git &amp;&amp; npm start</span>
-                  </div>
-                  <span class="material-symbols-outlined text-[16px] text-outline group-hover:text-primary transition-colors ml-2 shrink-0">content_copy</span>
-                </div>
-
-                <!-- Winget -->
-                <div class="group flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low border border-white/5 hover:border-primary/40 transition-all cursor-pointer" onclick="copySnippet('winget install hoverpad', 'Winget Command Copied')">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-outline text-[11px] uppercase w-16 shrink-0">winget</span>
-                    <span class="text-white font-medium truncate">$ winget install hoverpad</span>
-                  </div>
-                  <span class="material-symbols-outlined text-[16px] text-outline group-hover:text-primary transition-colors ml-2 shrink-0">content_copy</span>
-                </div>
+              <div>
+                <div class="text-sm font-semibold text-white group-hover:text-primary transition-colors">HoverPad Web Workspace</div>
+                <div class="font-mono text-[11px] text-outline mt-1">Instant browser app with real-time cloud sync</div>
               </div>
-
-              <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-[11px] text-outline">
-                <span>Runtime: Microsoft Authenticode Signed Host + OTA Auto-Updater</span>
-                <span class="text-primary font-medium">VERIFIED CLEAN</span>
-              </div>
-            </div>
+            </a>
           </div>
 
-          <!-- Right: Binaries & Web App Launch -->
-          <div class="lg:col-span-5 space-y-4 reveal-item">
-            <div class="p-6 rounded-3xl mica-surface border border-white/15">
-              <div class="flex items-center justify-between mb-4">
-                <span class="font-semibold text-white text-base">Direct Downloads &amp; Web App</span>
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-primary/20 text-primary">v2.8.2</span>
-              </div>
-              <div class="space-y-3">
-                <a class="flex items-center justify-between p-3.5 rounded-xl bg-primary/15 border border-primary/40 hover:bg-primary/25 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Setup.exe" onclick="triggerDownload(event)">
-                  <div>
-                    <div class="text-xs font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Setup.exe (Windows Installer)</div>
-                    <div class="font-mono text-[10px] text-on-surface-variant">Official Windows 10/11 Setup Wizard • Shortcuts &amp; Auto-Update</div>
-                  </div>
-                  <span class="material-symbols-outlined text-primary group-hover:scale-110 transition-transform text-[20px]">download</span>
-                </a>
-                <div class="flex items-start gap-2 px-3 py-2 rounded-xl bg-surface-container-low/80 border border-white/5 text-[11px] text-on-surface-variant">
-                  <span class="material-symbols-outlined text-primary text-[15px] mt-0.5 shrink-0">info</span>
-                  <span><strong class="text-white/90">Beta SmartScreen Tip:</strong> If Windows shows <em>"Unknown publisher"</em>, click <strong class="text-primary">More info</strong> &rarr; <strong class="text-primary">Run anyway</strong>. Official SignPath code signing is pending review.</span>
-                </div>
-
-                <a class="flex items-center justify-between p-3.5 rounded-xl bg-surface-container/70 border border-white/5 hover:border-primary/40 transition-all group" href="https://github.com/JustNathan25/HoverPad/releases/latest/download/HoverPad-Portable-2.8.2.exe">
-                  <div>
-                    <div class="text-xs font-semibold text-white group-hover:text-primary transition-colors">HoverPad-Portable-2.8.2.exe</div>
-                    <div class="font-mono text-[10px] text-outline">No-Install Portable Windows App (x64)</div>
-                  </div>
-                  <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">bolt</span>
-                </a>
-
-                <a class="flex items-center justify-between p-3.5 rounded-xl bg-surface-container/70 border border-white/5 hover:border-primary/40 transition-all group" href="src/index.html">
-                  <div>
-                    <div class="text-xs font-semibold text-white group-hover:text-primary transition-colors">Launch HoverPad Web Workspace</div>
-                    <div class="font-mono text-[10px] text-outline">Instant Browser App • Always-on-Top PiP Notes &amp; Cloud Sync</div>
-                  </div>
-                  <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">open_in_new</span>
-                </a>
-              </div>
-
-              <div class="mt-5 pt-4 border-t border-white/10 font-mono text-[11px]">
-                <div class="text-outline text-[10px] uppercase mb-1">SHA-256 Checksum (v2.8.2 Release)</div>
-                <div class="text-on-surface-variant truncate bg-surface-container-lowest p-2 rounded border border-white/5 select-all">
-                  8f39a02ce62194b6de3d41f05e0c5e7b233a1e9411dcae42ff39
-                </div>
-              </div>
-            </div>
+          <div class="mt-5 flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-container-low/80 border border-white/5 text-xs text-on-surface-variant">
+            <span class="material-symbols-outlined text-primary text-[16px] mt-0.5 shrink-0">info</span>
+            <span><strong class="text-white/90">Beta SmartScreen Tip:</strong> If Windows shows <em>"Unknown publisher"</em> when running the beta installer, click <strong class="text-primary">More info</strong> &rarr; <strong class="text-primary">Run anyway</strong>. Free open-source code signing via SignPath Foundation is pending review.</span>
           </div>
         </div>
       </div>
@@ -1138,16 +798,16 @@
           </div>
           <div>
             <span class="font-semibold text-sm text-white">HoverPad</span>
-            <span class="font-mono text-xs text-outline block">Zero-Focus Desktop HUD</span>
+            <span class="font-mono text-xs text-outline block">Floating Collaborative Notes &amp; Clipboard</span>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-6 font-mono text-xs text-outline">
+          <a class="hover:text-white transition-colors" href="#features">Features</a>
+          <a class="hover:text-white transition-colors" href="#why-hoverpad">Why HoverPad</a>
+          <a class="hover:text-white transition-colors" href="#compare">Compare</a>
           <a class="hover:text-white transition-colors" href="src/index.html">Web Workspace</a>
           <a class="hover:text-white transition-colors" href="https://github.com/JustNathan25/HoverPad" target="_blank">GitHub</a>
-          <a class="hover:text-white transition-colors" href="#choreography">Docs</a>
-          <a class="hover:text-white transition-colors" href="#cli-pipeline">CLI Pipeline</a>
-          <a class="hover:text-white transition-colors" href="#engine">Architecture</a>
-          <a class="hover:text-white transition-colors" href="#install">Releases</a>
+          <a class="hover:text-white transition-colors" href="https://github.com/JustNathan25/HoverPad/releases" target="_blank">Releases</a>
         </div>
         <div class="font-mono text-[11px] text-outline">
           <span>Open Source • MIT License</span>
@@ -1167,9 +827,9 @@
         <span class="text-outline text-[11px]">v2.8.2</span>
       </div>
       <div class="hidden sm:flex items-center gap-2 font-mono text-xs text-outline pr-2">
-        <span>x64 &amp; ARM64</span>
+        <span>Windows &amp; Web</span>
         <span class="text-white/20">•</span>
-        <span>&lt; 6MB RAM</span>
+        <span>AES-256 E2EE</span>
       </div>
       <a class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:text-white text-xs font-medium transition-all" href="src/index.html">
         <span>Web App</span>
