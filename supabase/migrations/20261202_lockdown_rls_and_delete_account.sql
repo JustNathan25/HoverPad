@@ -9,6 +9,14 @@ DROP POLICY IF EXISTS "anon_profiles_all" ON public.profiles;
 DROP POLICY IF EXISTS "anon_project_members_all" ON public.project_members;
 DROP POLICY IF EXISTS "Project owners can remove members" ON public.project_members;
 
+-- 1b. Allow project owner direct SELECT visibility during INSERT ... RETURNING *
+ALTER POLICY "projects_select_member"
+  ON public.projects
+  USING (
+    owner_id = (SELECT auth.uid())
+    OR (SELECT private.has_project_access(projects.id))
+  );
+
 -- 2. Replace permissive note_revisions policy with authenticated project-member policies
 DROP POLICY IF EXISTS "note_revisions_all_access" ON public.note_revisions;
 ALTER TABLE public.note_revisions ENABLE ROW LEVEL SECURITY;
