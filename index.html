@@ -232,6 +232,7 @@
         <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#features">Features</a>
         <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#why-hoverpad">Why HoverPad</a>
         <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#compare">Compare</a>
+        <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#updates">Updates</a>
         <a class="px-3.5 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-white hover:bg-white/5 transition-colors" href="#download">Download</a>
       </nav>
       <div class="pointer-events-auto flex items-center gap-2">
@@ -811,12 +812,86 @@
     </section>
 
     <!-- =========================================================================
-         SECTION 3: DOWNLOAD & GET STARTED
+         SECTION 3: UPDATES & CHANGES (CHANGELOG)
          ========================================================================= -->
-    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="download">
+    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5" id="updates">
+      <div class="max-w-7xl mx-auto">
+        <div class="reveal-item flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div class="max-w-xl">
+            <p class="font-mono text-[11px] text-primary tracking-widest uppercase mb-3">03 / UPDATES &amp; CHANGES</p>
+            <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
+              Continuously shipped. Silently updated.
+            </h2>
+          </div>
+          <a class="inline-flex items-center gap-1.5 font-mono text-xs text-primary hover:text-white transition-colors self-start md:self-auto" href="https://github.com/JustNathan25/HoverPad/releases" target="_blank">
+            <span>View all GitHub Releases</span>
+            <span class="material-symbols-outlined text-[15px]">arrow_outward</span>
+          </a>
+        </div>
+
+        <div class="reveal-item divide-y divide-white/10 border-t border-b border-white/10" id="changelog-list">
+          <!-- Latest Release (Auto-synced with version.json when available) -->
+          <div class="py-7 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8">
+            <div class="md:col-span-3 flex md:flex-col items-center md:items-start justify-between gap-1.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-sm font-semibold text-white" id="changelog-latest-ver">v2.8.2</span>
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-primary/20 text-primary">LATEST</span>
+              </div>
+              <span class="font-mono text-[11px] text-outline" id="changelog-latest-date">Dec 2026</span>
+            </div>
+            <div class="md:col-span-9">
+              <h3 class="text-base font-semibold text-white mb-2.5" id="changelog-latest-title">Unified Logo, Responsive UI, Forgot Password &amp; Seamless OTA Relaunch</h3>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-on-surface-variant list-disc pl-4" id="changelog-latest-notes">
+                <li>New unified floating-notepad HoverPad logo across app, tray, website, and Windows installer.</li>
+                <li>Silent background OTA updates with the New Update pill that cleanly closes and relaunches the updated desktop app.</li>
+                <li>Fixed Notification Center dropdown visibility and Personal Notes responsive layout.</li>
+                <li>Added Forgot Password recovery, self-serve Delete Account, Check for Updates in Settings, Global Summon (Ctrl+Shift+H), interactive checklists, and clean full-wipe Windows uninstaller.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- v2.8.1 -->
+          <div class="py-7 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8">
+            <div class="md:col-span-3 flex md:flex-col items-center md:items-start justify-between gap-1.5">
+              <span class="font-mono text-sm font-semibold text-white/85">v2.8.1</span>
+              <span class="font-mono text-[11px] text-outline">Dec 2026</span>
+            </div>
+            <div class="md:col-span-9">
+              <h3 class="text-base font-semibold text-white/90 mb-2.5">Discord &amp; GitHub Single Sign-On + Auth HUD</h3>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-on-surface-variant list-disc pl-4">
+                <li>Automatic account and default workspace creation on first-time GitHub or Discord sign-in.</li>
+                <li>Added dark Mica HUD OAuth callback bridge page for seamless handoff back to HoverPad Desktop.</li>
+                <li>Upgraded Terms of Service and Privacy Policy modals and redesigned Sign Up checkbox layout.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- v2.8.0 -->
+          <div class="py-7 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8">
+            <div class="md:col-span-3 flex md:flex-col items-center md:items-start justify-between gap-1.5">
+              <span class="font-mono text-sm font-semibold text-white/85">v2.8.0</span>
+              <span class="font-mono text-[11px] text-outline">Nov 2026</span>
+            </div>
+            <div class="md:col-span-9">
+              <h3 class="text-base font-semibold text-white/90 mb-2.5">Version History, Trash Recovery &amp; Dynamic Snippet Variables</h3>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-on-surface-variant list-disc pl-4">
+                <li>Added per-note revision history snapshots and soft-delete Trash restore.</li>
+                <li>Introduced <code class="font-mono text-primary text-[11px]">{{variable}}</code> fill-in prompts for reusable CLI &amp; API snippet templates.</li>
+                <li>Added category filter pills (All, Starred, Encrypted, Trash) and 1-click workspace invite links.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SECTION 4: DOWNLOAD & GET STARTED
+         ========================================================================= -->
+    <section class="relative w-full py-24 sm:py-28 px-4 sm:px-8 md:px-12 lg:px-20 border-t border-white/5 bg-surface-container-lowest/40" id="download">
       <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center reveal-item">
         <div class="lg:col-span-6 space-y-4">
-          <p class="font-mono text-[11px] text-primary tracking-widest uppercase">03 / GET HOVERPAD</p>
+          <p class="font-mono text-[11px] text-primary tracking-widest uppercase">04 / GET HOVERPAD</p>
           <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
             Ready in 30 seconds on Windows or Web.
           </h2>
@@ -877,6 +952,7 @@
           <a class="hover:text-white transition-colors" href="#features">Features</a>
           <a class="hover:text-white transition-colors" href="#why-hoverpad">Why HoverPad</a>
           <a class="hover:text-white transition-colors" href="#compare">Compare</a>
+          <a class="hover:text-white transition-colors" href="#updates">Updates</a>
           <a class="hover:text-white transition-colors" href="src/index.html">Web Workspace</a>
           <a class="hover:text-white transition-colors" href="https://github.com/JustNathan25/HoverPad" target="_blank">GitHub</a>
           <a class="hover:text-white transition-colors" href="https://github.com/JustNathan25/HoverPad/releases" target="_blank">Releases</a>

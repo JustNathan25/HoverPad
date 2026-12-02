@@ -461,6 +461,29 @@ window.addEventListener('keydown', (e) => {
     btnBefore.addEventListener('click', () => setCompareMode('before'));
     btnAfter.addEventListener('click', () => setCompareMode('after'));
   }
+
+  // Live-sync latest changelog card from version.json
+  fetch('version.json', { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((manifest) => {
+      if (!manifest || !manifest.version) return;
+      const verEl = document.getElementById('changelog-latest-ver');
+      const titleEl = document.getElementById('changelog-latest-title');
+      const notesEl = document.getElementById('changelog-latest-notes');
+      if (verEl) verEl.textContent = `v${manifest.version}`;
+      if (titleEl && manifest.title) {
+        titleEl.textContent = manifest.title.replace(/^HoverPad\s+v[\d.]+\s*[—-]\s*/i, '');
+      }
+      if (notesEl && Array.isArray(manifest.notes) && manifest.notes.length > 0) {
+        notesEl.innerHTML = '';
+        manifest.notes.forEach((line) => {
+          const li = document.createElement('li');
+          li.textContent = line;
+          notesEl.appendChild(li);
+        });
+      }
+    })
+    .catch(() => {});
 })();
 
 // 16. Scroll Reveal & Sticky Mini-telemetry
