@@ -3250,6 +3250,122 @@ input[type='range'].macos-slider::-webkit-slider-thumb:hover {
   }
 }
 
+/* Breakpoint 6: Mini Desktop Window Mode (<= 440px wide when resized via window border) */
+@media (max-width: 440px) {
+  .titlebar {
+    height: 42px;
+    min-height: 42px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .traffic-lights {
+    gap: 6px;
+    padding-right: 4px;
+  }
+
+  .titlebar-drag {
+    padding-left: 6px;
+  }
+
+  .nav-rail {
+    height: 44px;
+    padding: 2px 8px;
+  }
+
+  .workspace-layout {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .pane-header {
+    padding: 9px 10px 7px;
+    gap: 6px;
+  }
+
+  .project-header-info h2 {
+    font-size: 12.5px;
+  }
+
+  .search-bar-wrap {
+    padding: 0 10px 8px;
+  }
+
+  .notes-cards-container {
+    padding: 4px 8px 10px;
+    gap: 6px;
+  }
+
+  .note-card {
+    padding: 9px 10px;
+  }
+
+  .editor-toolbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .editor-toolbar .btn-tool {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .editor-title-block {
+    padding: 8px 10px 4px;
+  }
+
+  .note-subtitle-meta > span:not(#note-lines-count) {
+    display: none;
+  }
+
+  .editor-subtabs {
+    padding: 5px 10px 7px;
+    gap: 6px;
+  }
+
+  .subtab-append-clip {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .snippet-line-item {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+
+  .auth-card {
+    padding: 16px 16px;
+    border-radius: 16px;
+  }
+}
+
+/* Short-Height Compact Mode (when user drags top/bottom window border to minimum height) */
+@media (max-height: 540px) {
+  .auth-header p {
+    display: none;
+  }
+
+  .auth-card {
+    padding: 14px 18px;
+  }
+
+  .auth-header h1 {
+    font-size: 17px;
+  }
+
+  .auth-form {
+    gap: 8px;
+  }
+
+  .note-subtitle-meta {
+    display: none;
+  }
+
+  .editor-title-block {
+    padding: 6px 12px 4px;
+  }
+}
+
 /* Short Viewport Height Responsiveness (<= 660px tall — e.g. 1366x768 laptops or half-height windows) */
 @media (max-height: 660px) {
   .auth-screen {
