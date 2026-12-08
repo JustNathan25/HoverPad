@@ -516,29 +516,19 @@
                 <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
                 <span>Line-by-Line Quick Copy</span>
               </button>
-              <button type="button" class="subtab" id="subtab-images">
-                <span class="material-symbols-outlined" style="font-size:15px;">image</span>
-                <span>Images</span>
-                <span class="subtab-count-badge hidden" id="note-images-count">0</span>
-              </button>
-              <button type="button" class="subtab" id="subtab-videos">
-                <span class="material-symbols-outlined" style="font-size:15px;">videocam</span>
-                <span>Videos</span>
-                <span class="subtab-count-badge hidden" id="note-videos-count">0</span>
+              <button type="button" class="subtab" id="subtab-media">
+                <span class="material-symbols-outlined" style="font-size:15px;">perm_media</span>
+                <span>Media</span>
+                <span class="subtab-count-badge hidden" id="note-media-count">0</span>
               </button>
             </div>
 
             <div class="editor-subtab-actions">
-              <button type="button" class="subtab-append-clip" id="btn-upload-note-image" title="Upload image(s) to this note">
+              <button type="button" class="subtab-append-clip" id="btn-upload-note-media" title="Upload images or videos to this note (videos auto-delete after 5 minutes)">
                 <span class="material-symbols-outlined" style="font-size:15px;">add_photo_alternate</span>
-                <span>Image</span>
+                <span>Media</span>
               </button>
-              <input type="file" id="note-image-file-input" accept="image/*" multiple class="hidden" />
-              <button type="button" class="subtab-append-clip" id="btn-upload-note-video" title="Upload video (auto-deletes after 5 minutes to save space)">
-                <span class="material-symbols-outlined" style="font-size:15px;">video_call</span>
-                <span>Video</span>
-              </button>
-              <input type="file" id="note-video-file-input" accept="video/*,.mp4,.webm,.mov,.m4v,.mkv,.ogg,.ogv,.avi,.wmv,.3gp" multiple class="hidden" />
+              <input type="file" id="note-media-file-input" accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.mkv,.ogg,.ogv,.avi,.wmv,.3gp" multiple class="hidden" />
               <button type="button" class="subtab-append-clip" id="btn-append-clipboard" title="Paste current clipboard onto a new line in this note (Global hotkey: Ctrl+Shift+V)">
                 <span class="material-symbols-outlined" style="font-size:15px;">add</span>
                 <span>Paste Line</span>
@@ -570,26 +560,19 @@
             <!-- Populated dynamically from note lines -->
           </div>
 
-          <!-- Note Images Gallery View -->
-          <div id="note-images-view" class="note-images-view hidden">
-            <div id="note-images-empty" class="note-images-empty">
-              <span class="material-symbols-outlined" style="font-size:28px;color:var(--accent-text);">add_photo_alternate</span>
-              <span>Click or drag &amp; drop images here, or paste (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
-            </div>
-            <div id="note-images-grid" class="note-images-grid hidden"></div>
-          </div>
-
-          <!-- Note Videos View (Auto-deletes after 5 minutes) -->
-          <div id="note-videos-view" class="note-videos-view hidden">
-            <div class="note-videos-notice">
+          <!-- Unified Note Media View (Images + 5-Min Auto-Delete Videos) -->
+          <div id="note-media-view" class="note-images-view hidden">
+            <div id="note-videos-notice" class="note-videos-notice hidden">
               <span class="material-symbols-outlined" style="font-size:15px;">timer</span>
               <span>Uploaded videos are downloadable and <strong>automatically delete after 5 minutes</strong> to keep storage lightweight.</span>
             </div>
-            <div id="note-videos-empty" class="note-images-empty">
-              <span class="material-symbols-outlined" style="font-size:28px;color:var(--accent-text);">video_call</span>
-              <span>Click or drag &amp; drop videos here (MP4, WebM, MOV, MKV • max 50 MB • auto-deletes in 5 min)</span>
+            <div id="note-media-empty" class="note-images-empty">
+              <span class="material-symbols-outlined" style="font-size:28px;color:var(--accent-text);">perm_media</span>
+              <span>Click or drag &amp; drop images or videos here, or paste (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
+              <span style="font-size:11px;color:var(--text-dim);">Images stay synced • Videos (max 50 MB) auto-delete after 5 min</span>
             </div>
             <div id="note-videos-list" class="note-videos-list hidden"></div>
+            <div id="note-images-grid" class="note-images-grid hidden"></div>
           </div>
 
           <!-- Drag & Drop Overlay for Images & Videos -->

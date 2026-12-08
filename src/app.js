@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.8.4';
+const APP_CURRENT_VERSION = '2.8.5';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -186,23 +186,18 @@ const el = {
   noteTitleInput: document.getElementById('note-title-input'),
   noteContentInput: document.getElementById('note-content-input'),
   noteSnippetsView: document.getElementById('note-snippets-view'),
-  noteImagesView: document.getElementById('note-images-view'),
-  noteImagesEmpty: document.getElementById('note-images-empty'),
+  noteMediaView: document.getElementById('note-media-view'),
+  noteMediaEmpty: document.getElementById('note-media-empty'),
+  noteMediaCount: document.getElementById('note-media-count'),
+  noteVideosNotice: document.getElementById('note-videos-notice'),
   noteImagesGrid: document.getElementById('note-images-grid'),
-  noteImagesCount: document.getElementById('note-images-count'),
-  noteVideosView: document.getElementById('note-videos-view'),
-  noteVideosEmpty: document.getElementById('note-videos-empty'),
   noteVideosList: document.getElementById('note-videos-list'),
-  noteVideosCount: document.getElementById('note-videos-count'),
   editorDropOverlay: document.getElementById('editor-drop-overlay'),
   subtabEdit: document.getElementById('subtab-edit'),
   subtabSnippets: document.getElementById('subtab-snippets'),
-  subtabImages: document.getElementById('subtab-images'),
-  subtabVideos: document.getElementById('subtab-videos'),
-  btnUploadNoteImage: document.getElementById('btn-upload-note-image'),
-  noteImageFileInput: document.getElementById('note-image-file-input'),
-  btnUploadNoteVideo: document.getElementById('btn-upload-note-video'),
-  noteVideoFileInput: document.getElementById('note-video-file-input'),
+  subtabMedia: document.getElementById('subtab-media'),
+  btnUploadNoteMedia: document.getElementById('btn-upload-note-media'),
+  noteMediaFileInput: document.getElementById('note-media-file-input'),
   modalImageLightbox: document.getElementById('modal-image-lightbox'),
   workspaceLightboxImg: document.getElementById('workspace-lightbox-img'),
   workspaceLightboxTitle: document.getElementById('workspace-lightbox-title'),
@@ -721,19 +716,34 @@ function getNoteImages(note) {
   return note.images.filter((img) => img && typeof img.dataUrl === 'string' && img.dataUrl.startsWith('data:image/'));
 }
 
-function updateNoteImagesCountBadge(note) {
-  const count = getNoteImages(note).length;
-  if (el.noteImagesCount) {
-    el.noteImagesCount.textContent = String(count);
-    el.noteImagesCount.classList.toggle('hidden', count === 0);
+function updateNoteMediaCountBadge(note) {
+  const imgCount = getNoteImages(note).length;
+  const vidCount = note ? getActiveVideosForNote(note.id).length : 0;
+  const total = imgCount + vidCount;
+  if (el.noteMediaCount) {
+    el.noteMediaCount.textContent = String(total);
+    el.noteMediaCount.classList.toggle('hidden', total === 0);
   }
 }
 
+function syncNoteMediaEmptyState(note) {
+  updateNoteMediaCountBadge(note);
+  const imgCount = getNoteImages(note).length;
+  const vidCount = note ? getActiveVideosForNote(note.id).length : 0;
+  const upCount = note ? getActiveVideoUploadsForNote(note.id).length : 0;
+  const hasAny = imgCount > 0 || vidCount > 0 || upCount > 0;
+  el.noteMediaEmpty?.classList.toggle('hidden', hasAny);
+  el.noteVideosNotice?.classList.toggle('hidden', vidCount === 0 && upCount === 0);
+}
+
+function updateNoteImagesCountBadge(note) {
+  updateNoteMediaCountBadge(note);
+}
+
 function renderNoteImagesView(note) {
-  updateNoteImagesCountBadge(note);
-  if (!el.noteImagesGrid || !el.noteImagesEmpty) return;
+  syncNoteMediaEmptyState(note);
+  if (!el.noteImagesGrid) return;
   const list = getNoteImages(note);
-  el.noteImagesEmpty.classList.toggle('hidden', list.length > 0);
   el.noteImagesGrid.classList.toggle('hidden', list.length === 0);
   el.noteImagesGrid.innerHTML = '';
 
@@ -862,11 +872,24 @@ async function handleWorkspaceImageFiles(files) {
 
   if (added > 0) {
     note.images = nextImages;
-    setEditorMode('images');
+    setEditorMode('media');
     renderNoteImagesView(note);
     scheduleNoteSave({ images: nextImages });
     showToast(added === 1 ? 'Image uploaded to note' : `${added} images uploaded to note`);
   }
+}
+
+async function handleWorkspaceMediaFiles(files, targetNoteId = null) {
+  const list = Array.from(files || []);
+  if (list.length === 0) return;
+  const imgs = list.filter((f) => isImageFile(f));
+  const vids = list.filter((f) => isVideoFile(f));
+  if (imgs.length === 0 && vids.length === 0) {
+    showToast('Select or drop image or video files (PNG, JPG, WebP, MP4, WebM, MOV, MKV)', false);
+    return;
+  }
+  if (imgs.length > 0) await handleWorkspaceImageFiles(imgs);
+  if (vids.length > 0) await handleWorkspaceVideoFiles(vids, targetNoteId);
 }
 
 const VIDEO_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -894,11 +917,7 @@ function getActiveVideosForNote(noteId) {
 }
 
 function updateNoteVideosCountBadge(note) {
-  const count = note ? getActiveVideosForNote(note.id).length : 0;
-  if (el.noteVideosCount) {
-    el.noteVideosCount.textContent = String(count);
-    el.noteVideosCount.classList.toggle('hidden', count === 0);
-  }
+  updateNoteMediaCountBadge(note);
 }
 
 async function deleteNoteVideo(video, silent = false) {
@@ -1111,7 +1130,7 @@ async function registerUploadedNoteVideo(note, meta) {
     state.noteVideosByNoteId.set(note.id, arr);
   }
   if (state.activeNoteId === note.id) {
-    setEditorMode('videos');
+    setEditorMode('media');
     renderNoteVideosView(note);
   }
   syncFloatingNoteWindowIfOpen(note);
@@ -1131,7 +1150,7 @@ async function handleWorkspaceVideoFiles(files, targetNoteId = null) {
   }
 
   if (state.activeNoteId === note.id) {
-    setEditorMode('videos');
+    setEditorMode('media');
   }
 
   const uploads = state.videoUploadsByNoteId.get(note.id) || [];
@@ -1223,12 +1242,11 @@ async function handleWorkspaceVideoFiles(files, targetNoteId = null) {
 }
 
 function renderNoteVideosView(note) {
-  updateNoteVideosCountBadge(note);
-  if (!el.noteVideosList || !el.noteVideosEmpty) return;
+  syncNoteMediaEmptyState(note);
+  if (!el.noteVideosList) return;
   const uploads = note ? getActiveVideoUploadsForNote(note.id) : [];
   const list = note ? getActiveVideosForNote(note.id) : [];
   const hasAny = uploads.length > 0 || list.length > 0;
-  el.noteVideosEmpty.classList.toggle('hidden', hasAny);
   el.noteVideosList.classList.toggle('hidden', !hasAny);
   el.noteVideosList.innerHTML = '';
 
@@ -1338,14 +1356,13 @@ setInterval(() => {
 }, 1000);
 
 function setEditorMode(mode) {
-  state.editorSubtab = mode;
-  const isSnippets = mode === 'snippets';
-  const isImages = mode === 'images';
-  const isVideos = mode === 'videos';
-  el.subtabEdit.classList.toggle('active', !isSnippets && !isImages && !isVideos);
+  const normalized = mode === 'images' || mode === 'videos' ? 'media' : mode;
+  state.editorSubtab = normalized;
+  const isSnippets = normalized === 'snippets';
+  const isMedia = normalized === 'media';
+  el.subtabEdit.classList.toggle('active', !isSnippets && !isMedia);
   el.subtabSnippets.classList.toggle('active', isSnippets);
-  el.subtabImages?.classList.toggle('active', isImages);
-  el.subtabVideos?.classList.toggle('active', isVideos);
+  el.subtabMedia?.classList.toggle('active', isMedia);
 
   const note = state.notes.find((n) => n.id === state.activeNoteId);
   const plaintext = getEffectiveNotePlaintext(note);
@@ -1355,22 +1372,18 @@ function setEditorMode(mode) {
     el.e2eeLockedOverlay.classList.remove('hidden');
     el.noteContentInput.classList.add('hidden');
     el.noteSnippetsView.classList.add('hidden');
-    el.noteImagesView?.classList.add('hidden');
-    el.noteVideosView?.classList.add('hidden');
+    el.noteMediaView?.classList.add('hidden');
   } else {
     el.e2eeLockedOverlay.classList.add('hidden');
-    el.noteContentInput.classList.toggle('hidden', isSnippets || isImages || isVideos);
+    el.noteContentInput.classList.toggle('hidden', isSnippets || isMedia);
     el.noteSnippetsView.classList.toggle('hidden', !isSnippets);
-    el.noteImagesView?.classList.toggle('hidden', !isImages);
-    el.noteVideosView?.classList.toggle('hidden', !isVideos);
-    updateNoteImagesCountBadge(note);
-    updateNoteVideosCountBadge(note);
+    el.noteMediaView?.classList.toggle('hidden', !isMedia);
+    updateNoteMediaCountBadge(note);
     if (isSnippets) {
       renderSnippetsQuickCopy(plaintext ?? el.noteContentInput.value);
-    } else if (isImages) {
-      renderNoteImagesView(note);
-    } else if (isVideos) {
+    } else if (isMedia) {
       renderNoteVideosView(note);
+      renderNoteImagesView(note);
     }
   }
 }
@@ -1490,7 +1503,7 @@ function initWindowControls() {
       }
       if (editPayload.requestVideoUpload) {
         state.activeNoteId = editPayload.id;
-        el.noteVideoFileInput?.click();
+        el.noteMediaFileInput?.click();
         return;
       }
       const note = state.notes.find((n) => n.id === editPayload.id);
@@ -4291,26 +4304,17 @@ function initWorkspaceHandlers() {
     }
   });
 
-  // Subtabs: Live Editor vs Line-by-Line Quick Copy vs Images vs Videos
+  // Subtabs: Live Editor vs Line-by-Line Quick Copy vs Media
   el.subtabEdit.addEventListener('click', () => setEditorMode('edit'));
   el.subtabSnippets.addEventListener('click', () => setEditorMode('snippets'));
-  el.subtabImages?.addEventListener('click', () => setEditorMode('images'));
-  el.subtabVideos?.addEventListener('click', () => setEditorMode('videos'));
+  el.subtabMedia?.addEventListener('click', () => setEditorMode('media'));
 
-  // Note Video Upload (5-minute auto-delete)
-  el.btnUploadNoteVideo?.addEventListener('click', () => el.noteVideoFileInput?.click());
-  el.noteVideosEmpty?.addEventListener('click', () => el.noteVideoFileInput?.click());
-  el.noteVideoFileInput?.addEventListener('change', async (e) => {
-    await handleWorkspaceVideoFiles(e.target.files);
-    el.noteVideoFileInput.value = '';
-  });
-
-  // Note Image Upload (Button, Empty Dropzone & Ctrl+V Paste)
-  el.btnUploadNoteImage?.addEventListener('click', () => el.noteImageFileInput?.click());
-  el.noteImagesEmpty?.addEventListener('click', () => el.noteImageFileInput?.click());
-  el.noteImageFileInput?.addEventListener('change', async (e) => {
-    await handleWorkspaceImageFiles(e.target.files);
-    el.noteImageFileInput.value = '';
+  // Unified Note Media Upload (Images + 5-Min Videos)
+  el.btnUploadNoteMedia?.addEventListener('click', () => el.noteMediaFileInput?.click());
+  el.noteMediaEmpty?.addEventListener('click', () => el.noteMediaFileInput?.click());
+  el.noteMediaFileInput?.addEventListener('change', async (e) => {
+    await handleWorkspaceMediaFiles(e.target.files);
+    el.noteMediaFileInput.value = '';
   });
 
   // Drag & Drop Images or Videos anywhere onto the active note editor
@@ -4333,8 +4337,7 @@ function initWorkspaceHandlers() {
       e.preventDefault();
       editorDragDepth += 1;
       el.editorDropOverlay?.classList.remove('hidden');
-      el.noteImagesEmpty?.classList.add('is-dragover');
-      el.noteVideosEmpty?.classList.add('is-dragover');
+      el.noteMediaEmpty?.classList.add('is-dragover');
     });
 
     el.editorActiveContainer.addEventListener('dragover', (e) => {
@@ -4348,35 +4351,21 @@ function initWorkspaceHandlers() {
       editorDragDepth = Math.max(0, editorDragDepth - 1);
       if (editorDragDepth === 0) {
         el.editorDropOverlay?.classList.add('hidden');
-        el.noteImagesEmpty?.classList.remove('is-dragover');
-        el.noteVideosEmpty?.classList.remove('is-dragover');
+        el.noteMediaEmpty?.classList.remove('is-dragover');
       }
     });
 
     el.editorActiveContainer.addEventListener('drop', async (e) => {
       editorDragDepth = 0;
       el.editorDropOverlay?.classList.add('hidden');
-      el.noteImagesEmpty?.classList.remove('is-dragover');
-      el.noteVideosEmpty?.classList.remove('is-dragover');
+      el.noteMediaEmpty?.classList.remove('is-dragover');
       if (!state.user || !state.activeNoteId) return;
       const dropped = Array.from(e.dataTransfer?.files || []);
       if (dropped.length === 0) return;
       e.preventDefault();
       e.stopPropagation();
 
-      const droppedImages = dropped.filter((f) => isImageFile(f));
-      const droppedVideos = dropped.filter((f) => isVideoFile(f));
-
-      if (droppedImages.length === 0 && droppedVideos.length === 0) {
-        showToast('Drop image or video files (PNG, JPG, WebP, MP4, WebM, MOV, MKV)', false);
-        return;
-      }
-      if (droppedImages.length > 0) {
-        await handleWorkspaceImageFiles(droppedImages);
-      }
-      if (droppedVideos.length > 0) {
-        await handleWorkspaceVideoFiles(droppedVideos);
-      }
+      await handleWorkspaceMediaFiles(dropped);
     });
   }
 

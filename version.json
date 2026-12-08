@@ -1,12 +1,12 @@
 {
-  "version": "2.8.4",
-  "releaseDate": "2026-12-09T04:48:00+08:00",
-  "title": "HoverPad v2.8.4 — Video Upload Fix, Per-Video Progress Bars & Drag-and-Drop Media",
+  "version": "2.8.5",
+  "releaseDate": "2026-12-09T04:55:00+08:00",
+  "title": "HoverPad v2.8.5 — Unified Media Tab (Images + Videos), Live Upload Progress & Drag-and-Drop",
   "mandatory": false,
   "notes": [
-    "Fixed video uploads for all Windows video formats (MP4, WebM, MOV, MKV, M4V, AVI) and floating sticky notes.",
-    "Added live per-video upload progress bars with percentage and MB progress counters.",
-    "Added full drag-and-drop support for both images and videos across the workspace and pinned sticky notes."
+    "Combined Images and Videos into a single unified Media tab across the main workspace and pinned sticky notes.",
+    "Added live per-video upload progress bars and fixed video uploads for all Windows formats (MP4, WebM, MOV, MKV, M4V, AVI).",
+    "Added full drag-and-drop support for images and videos anywhere on a note."
   ],
   "files": [
     "assets/icon.ico",

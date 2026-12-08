@@ -398,31 +398,25 @@
     <input type="text" id="float-note-title" class="sticky-title-input" placeholder="Untitled Note..." />
   </div>
 
-  <!-- Mini Nav Bar: Text | Images | Videos -->
+  <!-- Mini Nav Bar: Text | Media -->
   <nav class="sticky-mini-nav" aria-label="Pinned Note Views">
     <div class="sticky-nav-tabs">
       <button type="button" class="sticky-nav-tab active" id="float-tab-text">
         <span class="material-symbols-outlined" style="font-size:14px;">notes</span>
         <span>Text</span>
       </button>
-      <button type="button" class="sticky-nav-tab" id="float-tab-images">
-        <span class="material-symbols-outlined" style="font-size:14px;">image</span>
-        <span>Images</span>
-        <span class="sticky-img-count hidden" id="float-images-count">0</span>
-      </button>
-      <button type="button" class="sticky-nav-tab" id="float-tab-videos">
-        <span class="material-symbols-outlined" style="font-size:14px;">videocam</span>
-        <span>Videos</span>
-        <span class="sticky-img-count hidden" id="float-videos-count">0</span>
+      <button type="button" class="sticky-nav-tab" id="float-tab-media">
+        <span class="material-symbols-outlined" style="font-size:14px;">perm_media</span>
+        <span>Media</span>
+        <span class="sticky-img-count hidden" id="float-media-count">0</span>
       </button>
     </div>
 
-    <button type="button" class="sticky-upload-btn" id="btn-float-upload-image" title="Upload image or video to this note">
-      <span class="material-symbols-outlined" style="font-size:14px;" id="float-upload-icon">add_photo_alternate</span>
-      <span id="float-upload-label">Upload</span>
+    <button type="button" class="sticky-upload-btn" id="btn-float-upload-media" title="Upload images or videos to this note">
+      <span class="material-symbols-outlined" style="font-size:14px;">add_photo_alternate</span>
+      <span>Media</span>
     </button>
-    <input type="file" id="float-image-file-input" accept="image/*" multiple class="hidden" />
-    <input type="file" id="float-video-file-input" accept="video/*,.mp4,.webm,.mov,.m4v,.mkv,.ogg,.ogv,.avi,.wmv,.3gp" multiple class="hidden" />
+    <input type="file" id="float-media-file-input" accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.mkv,.ogg,.ogv,.avi,.wmv,.3gp" multiple class="hidden" />
   </nav>
 
   <!-- Main Sticky Note Body -->
@@ -434,22 +428,14 @@
       placeholder="Write your sticky note here..."
     ></textarea>
 
-    <!-- Tab 2: Images Gallery -->
-    <div id="float-images-pane" class="sticky-images-pane hidden">
-      <div id="float-images-empty" class="sticky-images-empty">
-        <span class="material-symbols-outlined" style="font-size:26px;color:var(--accent-text);">add_photo_alternate</span>
-        <span>Click to upload images, drag &amp; drop, or paste (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
-      </div>
-      <div id="float-images-grid" class="sticky-images-grid hidden"></div>
-    </div>
-
-    <!-- Tab 3: Videos (5-Minute Auto-Delete + Download) -->
-    <div id="float-videos-pane" class="sticky-images-pane hidden">
-      <div id="float-videos-empty" class="sticky-images-empty">
-        <span class="material-symbols-outlined" style="font-size:26px;color:var(--accent-text);">video_call</span>
-        <span>Click or drag &amp; drop videos here (max 50 MB • auto-deletes in 5 min)</span>
+    <!-- Tab 2: Unified Media (Images + 5-Min Videos) -->
+    <div id="float-media-pane" class="sticky-images-pane hidden">
+      <div id="float-media-empty" class="sticky-images-empty">
+        <span class="material-symbols-outlined" style="font-size:26px;color:var(--accent-text);">perm_media</span>
+        <span>Click or drag &amp; drop images or videos, or paste (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
       </div>
       <div id="float-videos-list" class="note-videos-list hidden"></div>
+      <div id="float-images-grid" class="sticky-images-grid hidden"></div>
     </div>
 
     <!-- Drag & Drop Overlay -->

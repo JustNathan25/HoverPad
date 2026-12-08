@@ -25,23 +25,16 @@ const fel = {
   btnClose: document.getElementById('btn-float-close'),
   titleInput: document.getElementById('float-note-title'),
   tabText: document.getElementById('float-tab-text'),
-  tabImages: document.getElementById('float-tab-images'),
-  tabVideos: document.getElementById('float-tab-videos'),
-  imagesCount: document.getElementById('float-images-count'),
-  videosCount: document.getElementById('float-videos-count'),
-  btnUploadImage: document.getElementById('btn-float-upload-image'),
-  uploadIcon: document.getElementById('float-upload-icon'),
-  uploadLabel: document.getElementById('float-upload-label'),
-  fileInput: document.getElementById('float-image-file-input'),
-  videoFileInput: document.getElementById('float-video-file-input'),
+  tabMedia: document.getElementById('float-tab-media'),
+  mediaCount: document.getElementById('float-media-count'),
+  btnUploadMedia: document.getElementById('btn-float-upload-media'),
+  mediaFileInput: document.getElementById('float-media-file-input'),
   dropZone: document.getElementById('float-drop-zone'),
   dropOverlay: document.getElementById('float-drop-overlay'),
   textarea: document.getElementById('float-content-textarea'),
-  imagesPane: document.getElementById('float-images-pane'),
-  imagesEmpty: document.getElementById('float-images-empty'),
+  mediaPane: document.getElementById('float-media-pane'),
+  mediaEmpty: document.getElementById('float-media-empty'),
   imagesGrid: document.getElementById('float-images-grid'),
-  videosPane: document.getElementById('float-videos-pane'),
-  videosEmpty: document.getElementById('float-videos-empty'),
   videosList: document.getElementById('float-videos-list'),
   statusText: document.getElementById('float-status-text'),
   lightbox: document.getElementById('float-image-lightbox'),
@@ -76,20 +69,30 @@ function applyFloatTheme(theme) {
   document.documentElement.classList.toggle('theme-light', floatState.theme === 'light');
 }
 
+function syncFloatMediaEmptyAndBadge() {
+  const imgCount = floatState.images.length;
+  const vidCount = getActiveFloatVideos().length;
+  const upCount = (floatState.videoUploads || []).length;
+  const total = imgCount + vidCount;
+  if (fel.mediaCount) {
+    fel.mediaCount.textContent = String(total);
+    fel.mediaCount.classList.toggle('hidden', total === 0);
+  }
+  const hasAny = imgCount > 0 || vidCount > 0 || upCount > 0;
+  fel.mediaEmpty?.classList.toggle('hidden', hasAny);
+}
+
 function setFloatTab(tab) {
-  floatState.tab = tab === 'images' ? 'images' : tab === 'videos' ? 'videos' : 'text';
-  const isImages = floatState.tab === 'images';
-  const isVideos = floatState.tab === 'videos';
-  fel.tabText.classList.toggle('active', !isImages && !isVideos);
-  fel.tabImages.classList.toggle('active', isImages);
-  fel.tabVideos?.classList.toggle('active', isVideos);
-  fel.textarea.classList.toggle('hidden', isImages || isVideos);
-  fel.imagesPane.classList.toggle('hidden', !isImages);
-  fel.videosPane?.classList.toggle('hidden', !isVideos);
-  if (fel.uploadIcon) fel.uploadIcon.textContent = isVideos ? 'video_call' : 'add_photo_alternate';
-  if (fel.uploadLabel) fel.uploadLabel.textContent = isVideos ? 'Video' : 'Upload';
-  if (isImages) renderFloatImages();
-  if (isVideos) renderFloatVideos();
+  floatState.tab = tab === 'media' || tab === 'images' || tab === 'videos' ? 'media' : 'text';
+  const isMedia = floatState.tab === 'media';
+  fel.tabText.classList.toggle('active', !isMedia);
+  fel.tabMedia?.classList.toggle('active', isMedia);
+  fel.textarea.classList.toggle('hidden', isMedia);
+  fel.mediaPane?.classList.toggle('hidden', !isMedia);
+  if (isMedia) {
+    renderFloatVideos();
+    renderFloatImages();
+  }
 }
 
 function formatFloatCountdown(ms) {
@@ -287,13 +290,9 @@ async function handleFloatVideoFiles(files) {
 function renderFloatVideos() {
   const active = getActiveFloatVideos();
   const uploads = floatState.videoUploads || [];
-  if (fel.videosCount) {
-    fel.videosCount.textContent = String(active.length);
-    fel.videosCount.classList.toggle('hidden', active.length === 0);
-  }
-  if (!fel.videosList || !fel.videosEmpty) return;
+  syncFloatMediaEmptyAndBadge();
+  if (!fel.videosList) return;
   const hasAny = active.length > 0 || uploads.length > 0;
-  fel.videosEmpty.classList.toggle('hidden', hasAny);
   fel.videosList.classList.toggle('hidden', !hasAny);
   fel.videosList.innerHTML = '';
 
@@ -425,9 +424,8 @@ function updateImagesBadge() {
 }
 
 function renderFloatImages() {
-  updateImagesBadge();
+  syncFloatMediaEmptyAndBadge();
   const list = floatState.images;
-  fel.imagesEmpty.classList.toggle('hidden', list.length > 0);
   fel.imagesGrid.classList.toggle('hidden', list.length === 0);
   fel.imagesGrid.innerHTML = '';
 
@@ -624,29 +622,26 @@ function applyIncomingPayload(payload) {
   });
 
   fel.tabText.addEventListener('click', () => setFloatTab('text'));
-  fel.tabImages.addEventListener('click', () => setFloatTab('images'));
-  fel.tabVideos?.addEventListener('click', () => setFloatTab('videos'));
+  fel.tabMedia?.addEventListener('click', () => setFloatTab('media'));
 
-  function triggerFloatVideoUpload() {
-    fel.videoFileInput?.click();
+  async function handleFloatMediaFiles(files) {
+    const list = Array.from(files || []);
+    if (list.length === 0) return;
+    const imgs = list.filter((f) => isFloatImageFile(f));
+    const vids = list.filter((f) => isFloatVideoFile(f));
+    if (imgs.length === 0 && vids.length === 0) {
+      showFloatToast('Drop image or video files', false);
+      return;
+    }
+    if (imgs.length > 0) await handleFloatImageFiles(imgs);
+    if (vids.length > 0) await handleFloatVideoFiles(vids);
   }
 
-  fel.btnUploadImage.addEventListener('click', () => {
-    if (floatState.tab === 'videos') {
-      triggerFloatVideoUpload();
-    } else {
-      fel.fileInput.click();
-    }
-  });
-  fel.imagesEmpty.addEventListener('click', () => fel.fileInput.click());
-  fel.videosEmpty?.addEventListener('click', triggerFloatVideoUpload);
-  fel.fileInput.addEventListener('change', async (e) => {
-    await handleFloatImageFiles(e.target.files);
-    fel.fileInput.value = '';
-  });
-  fel.videoFileInput?.addEventListener('change', async (e) => {
-    await handleFloatVideoFiles(e.target.files);
-    fel.videoFileInput.value = '';
+  fel.btnUploadMedia?.addEventListener('click', () => fel.mediaFileInput?.click());
+  fel.mediaEmpty?.addEventListener('click', () => fel.mediaFileInput?.click());
+  fel.mediaFileInput?.addEventListener('change', async (e) => {
+    await handleFloatMediaFiles(e.target.files);
+    fel.mediaFileInput.value = '';
   });
 
   // Drag & Drop image + video support onto the sticky note
@@ -688,14 +683,7 @@ function applyIncomingPayload(payload) {
     e.preventDefault();
     e.stopPropagation();
 
-    const imgs = dropped.filter((f) => isFloatImageFile(f));
-    const vids = dropped.filter((f) => isFloatVideoFile(f));
-    if (imgs.length === 0 && vids.length === 0) {
-      showFloatToast('Drop image or video files', false);
-      return;
-    }
-    if (imgs.length > 0) await handleFloatImageFiles(imgs);
-    if (vids.length > 0) await handleFloatVideoFiles(vids);
+    await handleFloatMediaFiles(dropped);
   });
 
   // Paste image directly with Ctrl+V anywhere in the sticky note
