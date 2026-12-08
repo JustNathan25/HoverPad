@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://sdijafgznorbgusivxbj.supabase.co wss://sdijafgznorbgusivxbj.supabase.co https://raw.githubusercontent.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://sdijafgznorbgusivxbj.supabase.co blob: data:; connect-src 'self' https://sdijafgznorbgusivxbj.supabase.co wss://sdijafgznorbgusivxbj.supabase.co https://raw.githubusercontent.com;" />
   <title>HoverPad — Collaborative Floating Notes</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
@@ -521,6 +521,11 @@
                 <span>Images</span>
                 <span class="subtab-count-badge hidden" id="note-images-count">0</span>
               </button>
+              <button type="button" class="subtab" id="subtab-videos">
+                <span class="material-symbols-outlined" style="font-size:15px;">videocam</span>
+                <span>Videos</span>
+                <span class="subtab-count-badge hidden" id="note-videos-count">0</span>
+              </button>
             </div>
 
             <div class="editor-subtab-actions">
@@ -529,6 +534,11 @@
                 <span>Image</span>
               </button>
               <input type="file" id="note-image-file-input" accept="image/*" multiple class="hidden" />
+              <button type="button" class="subtab-append-clip" id="btn-upload-note-video" title="Upload video (auto-deletes after 5 minutes to save space)">
+                <span class="material-symbols-outlined" style="font-size:15px;">video_call</span>
+                <span>Video</span>
+              </button>
+              <input type="file" id="note-video-file-input" accept="video/mp4,video/webm,video/quicktime,video/ogg,video/*" class="hidden" />
               <button type="button" class="subtab-append-clip" id="btn-append-clipboard" title="Paste current clipboard onto a new line in this note (Global hotkey: Ctrl+Shift+V)">
                 <span class="material-symbols-outlined" style="font-size:15px;">add</span>
                 <span>Paste Line</span>
@@ -567,6 +577,19 @@
               <span>Click to upload images, or paste an image (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
             </div>
             <div id="note-images-grid" class="note-images-grid hidden"></div>
+          </div>
+
+          <!-- Note Videos View (Auto-deletes after 5 minutes) -->
+          <div id="note-videos-view" class="note-videos-view hidden">
+            <div class="note-videos-notice">
+              <span class="material-symbols-outlined" style="font-size:15px;">timer</span>
+              <span>Uploaded videos are downloadable and <strong>automatically delete after 5 minutes</strong> to keep storage lightweight.</span>
+            </div>
+            <div id="note-videos-empty" class="note-images-empty">
+              <span class="material-symbols-outlined" style="font-size:28px;color:var(--accent-text);">video_call</span>
+              <span>Click to upload a video (MP4, WebM, MOV • max 50 MB • auto-deletes in 5 min)</span>
+            </div>
+            <div id="note-videos-list" class="note-videos-list hidden"></div>
           </div>
         </div>
       </section>

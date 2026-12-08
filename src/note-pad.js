@@ -8,9 +8,10 @@ const floatState = {
   title: '',
   content: '',
   images: [], // [{ id, name, dataUrl, created_at }]
+  videos: [], // [{ id, file_name, public_url, size_bytes, expires_at }]
   projectName: 'HoverPad',
   theme: 'light',
-  tab: 'text', // 'text' | 'images'
+  tab: 'text', // 'text' | 'images' | 'videos'
   editTimer: null
 };
 
@@ -22,14 +23,21 @@ const fel = {
   titleInput: document.getElementById('float-note-title'),
   tabText: document.getElementById('float-tab-text'),
   tabImages: document.getElementById('float-tab-images'),
+  tabVideos: document.getElementById('float-tab-videos'),
   imagesCount: document.getElementById('float-images-count'),
+  videosCount: document.getElementById('float-videos-count'),
   btnUploadImage: document.getElementById('btn-float-upload-image'),
+  uploadIcon: document.getElementById('float-upload-icon'),
+  uploadLabel: document.getElementById('float-upload-label'),
   fileInput: document.getElementById('float-image-file-input'),
   dropZone: document.getElementById('float-drop-zone'),
   textarea: document.getElementById('float-content-textarea'),
   imagesPane: document.getElementById('float-images-pane'),
   imagesEmpty: document.getElementById('float-images-empty'),
   imagesGrid: document.getElementById('float-images-grid'),
+  videosPane: document.getElementById('float-videos-pane'),
+  videosEmpty: document.getElementById('float-videos-empty'),
+  videosList: document.getElementById('float-videos-list'),
   statusText: document.getElementById('float-status-text'),
   lightbox: document.getElementById('float-image-lightbox'),
   lightboxImg: document.getElementById('float-lightbox-img'),
@@ -64,16 +72,119 @@ function applyFloatTheme(theme) {
 }
 
 function setFloatTab(tab) {
-  floatState.tab = tab === 'images' ? 'images' : 'text';
+  floatState.tab = tab === 'images' ? 'images' : tab === 'videos' ? 'videos' : 'text';
   const isImages = floatState.tab === 'images';
-  fel.tabText.classList.toggle('active', !isImages);
+  const isVideos = floatState.tab === 'videos';
+  fel.tabText.classList.toggle('active', !isImages && !isVideos);
   fel.tabImages.classList.toggle('active', isImages);
-  fel.textarea.classList.toggle('hidden', isImages);
+  fel.tabVideos?.classList.toggle('active', isVideos);
+  fel.textarea.classList.toggle('hidden', isImages || isVideos);
   fel.imagesPane.classList.toggle('hidden', !isImages);
-  if (isImages) {
-    renderFloatImages();
-  }
+  fel.videosPane?.classList.toggle('hidden', !isVideos);
+  if (fel.uploadIcon) fel.uploadIcon.textContent = isVideos ? 'video_call' : 'add_photo_alternate';
+  if (fel.uploadLabel) fel.uploadLabel.textContent = isVideos ? 'Video' : 'Upload';
+  if (isImages) renderFloatImages();
+  if (isVideos) renderFloatVideos();
 }
+
+function formatFloatCountdown(ms) {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+function getActiveFloatVideos() {
+  const now = Date.now();
+  return (floatState.videos || []).filter((v) => v && Date.parse(v.expires_at) > now);
+}
+
+function renderFloatVideos() {
+  const active = getActiveFloatVideos();
+  if (fel.videosCount) {
+    fel.videosCount.textContent = String(active.length);
+    fel.videosCount.classList.toggle('hidden', active.length === 0);
+  }
+  if (!fel.videosList || !fel.videosEmpty) return;
+  fel.videosEmpty.classList.toggle('hidden', active.length > 0);
+  fel.videosList.classList.toggle('hidden', active.length === 0);
+  fel.videosList.innerHTML = '';
+
+  active.forEach((video) => {
+    const remaining = Date.parse(video.expires_at) - Date.now();
+    const card = document.createElement('div');
+    card.className = 'note-video-card';
+    card.innerHTML = `
+      <video controls playsinline preload="metadata" src="${escapeHtml(video.public_url)}" style="max-height:185px;"></video>
+      <div class="note-video-footer" style="padding:7px 9px;">
+        <div class="note-video-meta">
+          <div class="note-video-name" style="font-size:11px;">${escapeHtml(video.file_name || 'video.mp4')}</div>
+          <span class="video-ttl-pill" data-float-video-exp="${escapeHtml(video.expires_at)}">
+            <span>${formatFloatCountdown(remaining)} left</span>
+          </span>
+        </div>
+        <div class="note-video-actions">
+          <button type="button" class="sticky-upload-btn" data-float-dl title="Download video">
+            <span class="material-symbols-outlined" style="font-size:13px;">download</span>
+          </button>
+          <button type="button" class="sticky-icon-btn close-btn" data-float-del title="Delete video">
+            <span class="material-symbols-outlined" style="font-size:14px;">delete</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector('[data-float-dl]').addEventListener('click', async () => {
+      try {
+        showFloatToast('Downloading video...');
+        const res = await fetch(video.public_url);
+        if (!res.ok) throw new Error('Video expired');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = video.file_name || 'hoverpad-video.mp4';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (_e) {
+        showFloatToast('Video expired or unavailable', false);
+      }
+    });
+
+    card.querySelector('[data-float-del]').addEventListener('click', () => {
+      floatState.videos = floatState.videos.filter((v) => v.id !== video.id);
+      renderFloatVideos();
+      const delPayload = { id: floatState.noteId, deleteVideoId: video.id };
+      if (window.hoverpadDesktop) {
+        window.hoverpadDesktop.sendFloatingNoteEdit(delPayload);
+      } else {
+        (window.parent?.opener || window.opener)?.postMessage({ type: 'note-pad:edit', payload: delPayload }, '*');
+      }
+    });
+
+    fel.videosList.appendChild(card);
+  });
+}
+
+setInterval(() => {
+  const now = Date.now();
+  let expiredAny = false;
+  document.querySelectorAll('[data-float-video-exp]').forEach((elBadge) => {
+    const exp = Date.parse(elBadge.getAttribute('data-float-video-exp') || '');
+    const diff = exp - now;
+    const sp = elBadge.querySelector('span');
+    if (diff <= 0) {
+      expiredAny = true;
+      if (sp) sp.textContent = 'Expired';
+    } else if (sp) {
+      sp.textContent = `${formatFloatCountdown(diff)} left`;
+    }
+  });
+  if (expiredAny) {
+    floatState.videos = getActiveFloatVideos();
+    renderFloatVideos();
+  }
+}, 1000);
 
 function normalizeImagesList(raw) {
   if (!Array.isArray(raw)) return [];
@@ -238,6 +349,10 @@ function applyIncomingPayload(payload) {
     floatState.images = normalizeImagesList(payload.images);
     renderFloatImages();
   }
+  if (Array.isArray(payload.videos)) {
+    floatState.videos = payload.videos;
+    renderFloatVideos();
+  }
 }
 
 (function initFloatingNote() {
@@ -283,9 +398,26 @@ function applyIncomingPayload(payload) {
 
   fel.tabText.addEventListener('click', () => setFloatTab('text'));
   fel.tabImages.addEventListener('click', () => setFloatTab('images'));
+  fel.tabVideos?.addEventListener('click', () => setFloatTab('videos'));
 
-  fel.btnUploadImage.addEventListener('click', () => fel.fileInput.click());
+  function triggerFloatVideoUpload() {
+    const reqPayload = { id: floatState.noteId, requestVideoUpload: true };
+    if (window.hoverpadDesktop) {
+      window.hoverpadDesktop.sendFloatingNoteEdit(reqPayload);
+    } else {
+      (window.parent?.opener || window.opener)?.postMessage({ type: 'note-pad:edit', payload: reqPayload }, '*');
+    }
+  }
+
+  fel.btnUploadImage.addEventListener('click', () => {
+    if (floatState.tab === 'videos') {
+      triggerFloatVideoUpload();
+    } else {
+      fel.fileInput.click();
+    }
+  });
   fel.imagesEmpty.addEventListener('click', () => fel.fileInput.click());
+  fel.videosEmpty?.addEventListener('click', triggerFloatVideoUpload);
   fel.fileInput.addEventListener('change', async (e) => {
     await handleFloatImageFiles(e.target.files);
     fel.fileInput.value = '';

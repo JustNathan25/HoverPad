@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://sdijafgznorbgusivxbj.supabase.co blob: data:; connect-src 'self' https://sdijafgznorbgusivxbj.supabase.co;" />
   <title>Pinned Note — HoverPad</title>
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -397,7 +397,7 @@
     <input type="text" id="float-note-title" class="sticky-title-input" placeholder="Untitled Note..." />
   </div>
 
-  <!-- Mini Nav Bar: Text | Images -->
+  <!-- Mini Nav Bar: Text | Images | Videos -->
   <nav class="sticky-mini-nav" aria-label="Pinned Note Views">
     <div class="sticky-nav-tabs">
       <button type="button" class="sticky-nav-tab active" id="float-tab-text">
@@ -409,11 +409,16 @@
         <span>Images</span>
         <span class="sticky-img-count hidden" id="float-images-count">0</span>
       </button>
+      <button type="button" class="sticky-nav-tab" id="float-tab-videos">
+        <span class="material-symbols-outlined" style="font-size:14px;">videocam</span>
+        <span>Videos</span>
+        <span class="sticky-img-count hidden" id="float-videos-count">0</span>
+      </button>
     </div>
 
-    <button type="button" class="sticky-upload-btn" id="btn-float-upload-image" title="Upload image to this note">
-      <span class="material-symbols-outlined" style="font-size:14px;">add_photo_alternate</span>
-      <span>Upload</span>
+    <button type="button" class="sticky-upload-btn" id="btn-float-upload-image" title="Upload image or video to this note">
+      <span class="material-symbols-outlined" style="font-size:14px;" id="float-upload-icon">add_photo_alternate</span>
+      <span id="float-upload-label">Upload</span>
     </button>
     <input type="file" id="float-image-file-input" accept="image/*" multiple class="hidden" />
   </nav>
@@ -434,6 +439,15 @@
         <span>Click to upload images, drag &amp; drop, or paste (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
       </div>
       <div id="float-images-grid" class="sticky-images-grid hidden"></div>
+    </div>
+
+    <!-- Tab 3: Videos (5-Minute Auto-Delete + Download) -->
+    <div id="float-videos-pane" class="sticky-images-pane hidden">
+      <div id="float-videos-empty" class="sticky-images-empty">
+        <span class="material-symbols-outlined" style="font-size:26px;color:var(--accent-text);">video_call</span>
+        <span>Upload a video (downloadable • auto-deletes after 5 minutes)</span>
+      </div>
+      <div id="float-videos-list" class="note-videos-list hidden"></div>
     </div>
   </main>
 

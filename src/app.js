@@ -54,6 +54,7 @@ const state = {
   revealedSecretLines: new Set(),
   unlockedNotesPlaintext: new Map(), // noteId -> decrypted plaintext in memory
   unlockedNotesPassphrases: new Map(), // noteId -> passphrase in memory for live re-encryption
+  noteVideosByNoteId: new Map(), // noteId -> video[] (5-minute ephemeral videos)
   currentVisibleSnippets: [],
   clipboardClearTimeout: null,
   realtimeChannel: null,
@@ -187,11 +188,18 @@ const el = {
   noteImagesEmpty: document.getElementById('note-images-empty'),
   noteImagesGrid: document.getElementById('note-images-grid'),
   noteImagesCount: document.getElementById('note-images-count'),
+  noteVideosView: document.getElementById('note-videos-view'),
+  noteVideosEmpty: document.getElementById('note-videos-empty'),
+  noteVideosList: document.getElementById('note-videos-list'),
+  noteVideosCount: document.getElementById('note-videos-count'),
   subtabEdit: document.getElementById('subtab-edit'),
   subtabSnippets: document.getElementById('subtab-snippets'),
   subtabImages: document.getElementById('subtab-images'),
+  subtabVideos: document.getElementById('subtab-videos'),
   btnUploadNoteImage: document.getElementById('btn-upload-note-image'),
   noteImageFileInput: document.getElementById('note-image-file-input'),
+  btnUploadNoteVideo: document.getElementById('btn-upload-note-video'),
+  noteVideoFileInput: document.getElementById('note-video-file-input'),
   modalImageLightbox: document.getElementById('modal-image-lightbox'),
   workspaceLightboxImg: document.getElementById('workspace-lightbox-img'),
   workspaceLightboxTitle: document.getElementById('workspace-lightbox-title'),
@@ -460,7 +468,8 @@ function buildFloatingNotePayload(note) {
     projectName: proj ? proj.name : 'Workspace',
     theme: state.theme,
     maskSecrets: state.maskSecrets,
-    images: Array.isArray(note.images) ? note.images : []
+    images: Array.isArray(note.images) ? note.images : [],
+    videos: getActiveVideosForNote(note.id)
   };
 }
 
@@ -816,13 +825,289 @@ async function handleWorkspaceImageFiles(files) {
   }
 }
 
+const VIDEO_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
+const NOTE_VIDEOS_BUCKET = 'note-videos';
+
+function formatBytesShort(bytes) {
+  const b = Number(bytes || 0);
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatCountdownMs(ms) {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function getActiveVideosForNote(noteId) {
+  const list = state.noteVideosByNoteId.get(noteId) || [];
+  const now = Date.now();
+  return list.filter((v) => v && Date.parse(v.expires_at) > now);
+}
+
+function updateNoteVideosCountBadge(note) {
+  const count = note ? getActiveVideosForNote(note.id).length : 0;
+  if (el.noteVideosCount) {
+    el.noteVideosCount.textContent = String(count);
+    el.noteVideosCount.classList.toggle('hidden', count === 0);
+  }
+}
+
+async function deleteNoteVideo(video, silent = false) {
+  if (!video || !video.id) return;
+  try {
+    if (video.storage_path) {
+      await supabaseClient.storage.from(NOTE_VIDEOS_BUCKET).remove([video.storage_path]);
+    }
+    await supabaseClient.from('note_videos').delete().eq('id', video.id);
+  } catch (_err) {
+    // Best-effort cleanup
+  }
+  const existing = state.noteVideosByNoteId.get(video.note_id) || [];
+  state.noteVideosByNoteId.set(
+    video.note_id,
+    existing.filter((v) => v.id !== video.id)
+  );
+  const note = state.notes.find((n) => n.id === video.note_id);
+  if (note) {
+    syncFloatingNoteWindowIfOpen(note);
+    if (state.activeNoteId === note.id) {
+      renderNoteVideosView(note);
+    }
+  }
+  if (!silent) showToast('Video deleted');
+}
+
+async function purgeExpiredVideos() {
+  const now = Date.now();
+  const expired = [];
+  for (const [, list] of state.noteVideosByNoteId.entries()) {
+    for (const v of list) {
+      if (v && Date.parse(v.expires_at) <= now) {
+        expired.push(v);
+      }
+    }
+  }
+  for (const v of expired) {
+    await deleteNoteVideo(v, true);
+  }
+}
+
+async function loadProjectVideos(projectId) {
+  if (!projectId || !state.user) return;
+  try {
+    const { data, error } = await supabaseClient
+      .from('note_videos')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false });
+    if (error) return;
+
+    state.noteVideosByNoteId.clear();
+    const now = Date.now();
+    const expired = [];
+    for (const row of data || []) {
+      if (Date.parse(row.expires_at) <= now) {
+        expired.push(row);
+        continue;
+      }
+      const arr = state.noteVideosByNoteId.get(row.note_id) || [];
+      arr.push(row);
+      state.noteVideosByNoteId.set(row.note_id, arr);
+    }
+
+    if (expired.length > 0) {
+      const paths = expired.map((v) => v.storage_path).filter(Boolean);
+      if (paths.length > 0) {
+        supabaseClient.storage.from(NOTE_VIDEOS_BUCKET).remove(paths).catch(() => {});
+      }
+      const ids = expired.map((v) => v.id);
+      supabaseClient.from('note_videos').delete().in('id', ids).catch(() => {});
+    }
+
+    const activeNote = state.notes.find((n) => n.id === state.activeNoteId);
+    if (activeNote) {
+      renderNoteVideosView(activeNote);
+    }
+    for (const noteId of state.pinnedFloatingNoteIds) {
+      const n = state.notes.find((x) => x.id === noteId);
+      if (n) syncFloatingNoteWindowIfOpen(n);
+    }
+  } catch (_e) {
+    // Ignore offline error
+  }
+}
+
+async function downloadNoteVideo(video) {
+  if (!video || !video.public_url) return;
+  try {
+    showToast(`Downloading ${video.file_name || 'video'}...`);
+    const res = await fetch(video.public_url);
+    if (!res.ok) throw new Error('Video expired or unavailable');
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = video.file_name || 'hoverpad-video.mp4';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  } catch (err) {
+    showToast(err.message || 'Could not download video', false);
+  }
+}
+
+async function handleWorkspaceVideoFiles(files, targetNoteId = null) {
+  const note = state.notes.find((n) => n.id === (targetNoteId || state.activeNoteId));
+  if (!note || !state.user) {
+    showToast('Select or create a note first', false);
+    return;
+  }
+  const videoFiles = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith('video/'));
+  if (videoFiles.length === 0) {
+    showToast('Please select a valid video file (MP4, WebM, MOV)', false);
+    return;
+  }
+
+  for (const file of videoFiles) {
+    if (file.size > MAX_VIDEO_BYTES) {
+      showToast(`${file.name} exceeds the 50 MB limit`, false);
+      continue;
+    }
+    const safeName = (file.name || 'video.mp4').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storagePath = `${note.project_id}/${note.id}/${Date.now()}_${safeName}`;
+
+    showToast(`Uploading ${file.name}...`);
+    try {
+      const { error: uploadErr } = await supabaseClient.storage
+        .from(NOTE_VIDEOS_BUCKET)
+        .upload(storagePath, file, {
+          contentType: file.type || 'video/mp4',
+          upsert: false
+        });
+      if (uploadErr) throw uploadErr;
+
+      const { data: pub } = supabaseClient.storage.from(NOTE_VIDEOS_BUCKET).getPublicUrl(storagePath);
+      const expiresAt = new Date(Date.now() + VIDEO_TTL_MS).toISOString();
+
+      const { data: inserted, error: dbErr } = await supabaseClient
+        .from('note_videos')
+        .insert({
+          note_id: note.id,
+          project_id: note.project_id,
+          storage_path: storagePath,
+          file_name: file.name || 'video.mp4',
+          mime_type: file.type || 'video/mp4',
+          size_bytes: file.size || 0,
+          public_url: pub.publicUrl,
+          uploaded_by: state.user.id,
+          expires_at: expiresAt
+        })
+        .select('*')
+        .single();
+      if (dbErr) throw dbErr;
+
+      const arr = state.noteVideosByNoteId.get(note.id) || [];
+      arr.unshift(inserted);
+      state.noteVideosByNoteId.set(note.id, arr);
+
+      if (state.activeNoteId === note.id) {
+        setEditorMode('videos');
+        renderNoteVideosView(note);
+      }
+      syncFloatingNoteWindowIfOpen(note);
+      showToast('Video uploaded (auto-deletes in 5 min)');
+    } catch (err) {
+      showToast(`Video upload failed: ${err.message}`, false);
+    }
+  }
+}
+
+function renderNoteVideosView(note) {
+  updateNoteVideosCountBadge(note);
+  if (!el.noteVideosList || !el.noteVideosEmpty) return;
+  const list = note ? getActiveVideosForNote(note.id) : [];
+  el.noteVideosEmpty.classList.toggle('hidden', list.length > 0);
+  el.noteVideosList.classList.toggle('hidden', list.length === 0);
+  el.noteVideosList.innerHTML = '';
+
+  list.forEach((video) => {
+    const remainingMs = Date.parse(video.expires_at) - Date.now();
+    const card = document.createElement('div');
+    card.className = 'note-video-card';
+    card.innerHTML = `
+      <video controls playsinline preload="metadata" src="${escapeHtml(video.public_url)}"></video>
+      <div class="note-video-footer">
+        <div class="note-video-meta">
+          <div class="note-video-name" title="${escapeHtml(video.file_name)}">${escapeHtml(video.file_name)}</div>
+          <div class="note-video-sub">
+            <span>${formatBytesShort(video.size_bytes)}</span>
+            <span class="video-ttl-pill" data-video-expires="${escapeHtml(video.expires_at)}">
+              <span class="material-symbols-outlined" style="font-size:11px;">timer</span>
+              <span>Auto-deletes in ${formatCountdownMs(remainingMs)}</span>
+            </span>
+          </div>
+        </div>
+        <div class="note-video-actions">
+          <button type="button" class="btn-secondary btn-sm" data-download-video title="Download video">
+            <span class="material-symbols-outlined" style="font-size:14px;">download</span>
+            <span>Download</span>
+          </button>
+          <button type="button" class="btn-danger-outline btn-sm" data-delete-video title="Delete now">
+            <span class="material-symbols-outlined" style="font-size:14px;">delete</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector('[data-download-video]').addEventListener('click', () => downloadNoteVideo(video));
+    card.querySelector('[data-delete-video]').addEventListener('click', () => deleteNoteVideo(video));
+    el.noteVideosList.appendChild(card);
+  });
+}
+
+// 1-second live countdown ticker + automatic 5-minute video expiration cleanup
+setInterval(() => {
+  const now = Date.now();
+  let hasExpired = false;
+  document.querySelectorAll('[data-video-expires]').forEach((badge) => {
+    const expMs = Date.parse(badge.getAttribute('data-video-expires') || '');
+    const diff = expMs - now;
+    const span = badge.querySelector('span:last-child');
+    if (diff <= 0) {
+      hasExpired = true;
+      if (span) span.textContent = 'Expired — deleting...';
+    } else if (span) {
+      span.textContent = `Auto-deletes in ${formatCountdownMs(diff)}`;
+    }
+  });
+  if (!hasExpired) {
+    for (const [, list] of state.noteVideosByNoteId.entries()) {
+      if (list.some((v) => Date.parse(v.expires_at) <= now)) {
+        hasExpired = true;
+        break;
+      }
+    }
+  }
+  if (hasExpired) {
+    purgeExpiredVideos();
+  }
+}, 1000);
+
 function setEditorMode(mode) {
   state.editorSubtab = mode;
   const isSnippets = mode === 'snippets';
   const isImages = mode === 'images';
-  el.subtabEdit.classList.toggle('active', !isSnippets && !isImages);
+  const isVideos = mode === 'videos';
+  el.subtabEdit.classList.toggle('active', !isSnippets && !isImages && !isVideos);
   el.subtabSnippets.classList.toggle('active', isSnippets);
   el.subtabImages?.classList.toggle('active', isImages);
+  el.subtabVideos?.classList.toggle('active', isVideos);
 
   const note = state.notes.find((n) => n.id === state.activeNoteId);
   const plaintext = getEffectiveNotePlaintext(note);
@@ -833,16 +1118,21 @@ function setEditorMode(mode) {
     el.noteContentInput.classList.add('hidden');
     el.noteSnippetsView.classList.add('hidden');
     el.noteImagesView?.classList.add('hidden');
+    el.noteVideosView?.classList.add('hidden');
   } else {
     el.e2eeLockedOverlay.classList.add('hidden');
-    el.noteContentInput.classList.toggle('hidden', isSnippets || isImages);
+    el.noteContentInput.classList.toggle('hidden', isSnippets || isImages || isVideos);
     el.noteSnippetsView.classList.toggle('hidden', !isSnippets);
     el.noteImagesView?.classList.toggle('hidden', !isImages);
+    el.noteVideosView?.classList.toggle('hidden', !isVideos);
     updateNoteImagesCountBadge(note);
+    updateNoteVideosCountBadge(note);
     if (isSnippets) {
       renderSnippetsQuickCopy(plaintext ?? el.noteContentInput.value);
     } else if (isImages) {
       renderNoteImagesView(note);
+    } else if (isVideos) {
+      renderNoteVideosView(note);
     }
   }
 }
@@ -945,6 +1235,17 @@ function initWindowControls() {
     // When a user edits a note inside its floating pinned window, sync back to workspace & Supabase
     window.hoverpadDesktop.onNoteEditedFromFloat((editPayload) => {
       if (!editPayload || !editPayload.id) return;
+      if (editPayload.deleteVideoId) {
+        const list = state.noteVideosByNoteId.get(editPayload.id) || [];
+        const target = list.find((v) => v.id === editPayload.deleteVideoId);
+        if (target) deleteNoteVideo(target);
+        return;
+      }
+      if (editPayload.requestVideoUpload) {
+        state.activeNoteId = editPayload.id;
+        el.noteVideoFileInput?.click();
+        return;
+      }
       const note = state.notes.find((n) => n.id === editPayload.id);
       if (!note) return;
 
@@ -1863,6 +2164,7 @@ async function selectProject(projectId) {
 
   await Promise.all([loadProjectMembers(projectId), loadProjectNotes(projectId)]);
   subscribeToProjectRealtime(projectId);
+  loadProjectVideos(projectId);
 }
 
 async function rotateCurrentProjectInviteCode() {
@@ -2505,6 +2807,18 @@ function subscribeToProjectRealtime(projectId) {
       },
       (payload) => {
         handleRealtimeNoteEvent(payload);
+      }
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'note_videos',
+        filter: `project_id=eq.${projectId}`
+      },
+      () => {
+        loadProjectVideos(projectId);
       }
     )
     .on(
@@ -3699,10 +4013,19 @@ function initWorkspaceHandlers() {
     }
   });
 
-  // Subtabs: Live Editor vs Line-by-Line Quick Copy vs Images
+  // Subtabs: Live Editor vs Line-by-Line Quick Copy vs Images vs Videos
   el.subtabEdit.addEventListener('click', () => setEditorMode('edit'));
   el.subtabSnippets.addEventListener('click', () => setEditorMode('snippets'));
   el.subtabImages?.addEventListener('click', () => setEditorMode('images'));
+  el.subtabVideos?.addEventListener('click', () => setEditorMode('videos'));
+
+  // Note Video Upload (5-minute auto-delete)
+  el.btnUploadNoteVideo?.addEventListener('click', () => el.noteVideoFileInput?.click());
+  el.noteVideosEmpty?.addEventListener('click', () => el.noteVideoFileInput?.click());
+  el.noteVideoFileInput?.addEventListener('change', async (e) => {
+    await handleWorkspaceVideoFiles(e.target.files);
+    el.noteVideoFileInput.value = '';
+  });
 
   // Note Image Upload (Button, Empty Dropzone & Ctrl+V Paste)
   el.btnUploadNoteImage?.addEventListener('click', () => el.noteImageFileInput?.click());
