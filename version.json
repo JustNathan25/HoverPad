@@ -1,12 +1,12 @@
 {
-  "version": "2.8.6",
-  "releaseDate": "2026-12-09T04:58:00+08:00",
-  "title": "HoverPad v2.8.6 — Settings Dashboard Layout Fix & Unified Media Tab",
+  "version": "2.8.7",
+  "releaseDate": "2026-12-09T05:10:00+08:00",
+  "title": "HoverPad v2.8.7 — Instant Live Sync Between Large Screen, Sticky Notes & Collaborators",
   "mandatory": false,
   "notes": [
-    "Fixed Settings modal width and padding so profile details, labels, and action buttons display cleanly without squishing.",
-    "Added responsive horizontal tab layout for Settings on compact/mini windows.",
-    "Combined Images and Videos into a unified Media tab with per-video upload progress bars and drag-and-drop."
+    "Fixed Sticky Note <-> Main Workspace sync stall caused by separate Electron window focus state and echo loops.",
+    "Added instant Realtime broadcast live note sync (~80ms) alongside Postgres Realtime for collaborators and same-account multi-device editing.",
+    "Fixed Realtime JWT refresh (realtime.setAuth), presence join/leave updates, and stale DB self-echo protection."
   ],
   "files": [
     "assets/icon.ico",

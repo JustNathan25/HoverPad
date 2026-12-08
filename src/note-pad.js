@@ -14,8 +14,9 @@ const floatState = {
   videoUploads: [], // [{ id, fileName, sizeBytes, loadedBytes, percent, status, errorMsg }]
   projectName: 'HoverPad',
   theme: 'light',
-  tab: 'text', // 'text' | 'images' | 'videos'
-  editTimer: null
+  tab: 'text', // 'text' | 'media'
+  editTimer: null,
+  lastLocalInputAt: 0
 };
 
 const fel = {
@@ -549,7 +550,7 @@ function emitEditToMain(immediate = false) {
   if (immediate) {
     sendNow();
   } else {
-    floatState.editTimer = setTimeout(sendNow, 220);
+    floatState.editTimer = setTimeout(sendNow, 120);
   }
 }
 
@@ -562,13 +563,31 @@ function applyIncomingPayload(payload) {
   if (payload.theme) applyFloatTheme(payload.theme);
   fel.projectName.textContent = floatState.projectName;
 
-  if (document.activeElement !== fel.titleInput) {
-    floatState.title = payload.title || '';
-    fel.titleInput.value = floatState.title;
+  const isWindowFocused = document.hasFocus();
+  const recentlyTyped = Date.now() - floatState.lastLocalInputAt < 500;
+  const activelyTypingTitle = isWindowFocused && document.activeElement === fel.titleInput && recentlyTyped;
+  const activelyTypingContent = isWindowFocused && document.activeElement === fel.textarea && recentlyTyped;
+
+  const incomingTitle = payload.title || '';
+  if (!activelyTypingTitle && fel.titleInput.value !== incomingTitle) {
+    floatState.title = incomingTitle;
+    fel.titleInput.value = incomingTitle;
   }
-  if (document.activeElement !== fel.textarea) {
-    floatState.content = payload.content || '';
-    fel.textarea.value = floatState.content;
+
+  const incomingContent = payload.content || '';
+  if (!activelyTypingContent && fel.textarea.value !== incomingContent) {
+    floatState.content = incomingContent;
+    if (isWindowFocused && document.activeElement === fel.textarea) {
+      const selStart = fel.textarea.selectionStart;
+      const selEnd = fel.textarea.selectionEnd;
+      fel.textarea.value = incomingContent;
+      fel.textarea.setSelectionRange(
+        Math.min(selStart, incomingContent.length),
+        Math.min(selEnd, incomingContent.length)
+      );
+    } else {
+      fel.textarea.value = incomingContent;
+    }
   }
   if (Array.isArray(payload.images)) {
     floatState.images = normalizeImagesList(payload.images);
@@ -709,11 +728,13 @@ function applyIncomingPayload(payload) {
   });
 
   fel.titleInput.addEventListener('input', () => {
+    floatState.lastLocalInputAt = Date.now();
     floatState.title = fel.titleInput.value;
     emitEditToMain(false);
   });
 
   fel.textarea.addEventListener('input', () => {
+    floatState.lastLocalInputAt = Date.now();
     floatState.content = fel.textarea.value;
     emitEditToMain(false);
   });

@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.8.6';
+const APP_CURRENT_VERSION = '2.8.7';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -62,7 +62,11 @@ const state = {
   realtimeChannel: null,
   userChannel: null,
   onlineMemberIds: new Set(),
+  clientInstanceId: `cli_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+  lastLocalEditAtByNote: new Map(), // noteId -> timestamp ms
+  lastLiveBroadcastAt: 0,
   saveTimeout: null,
+  saveTimeoutNoteId: null,
   typingClearTimeout: null,
   lastTypingBroadcast: 0
 };
@@ -1514,22 +1518,31 @@ function initWindowControls() {
       }
 
       if (state.activeNoteId === note.id) {
-        el.noteTitleInput.value = editPayload.title ?? note.title;
-        el.noteContentInput.value = editPayload.content ?? '';
+        if (editPayload.title !== undefined && el.noteTitleInput.value !== editPayload.title) {
+          el.noteTitleInput.value = editPayload.title;
+        }
+        if (editPayload.content !== undefined && el.noteContentInput.value !== editPayload.content) {
+          el.noteContentInput.value = editPayload.content;
+        }
         renderNoteImagesView(note);
-        scheduleNoteSave({
-          title: editPayload.title ?? note.title,
-          content: editPayload.content ?? '',
-          ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
-        });
+        scheduleNoteSave(
+          {
+            title: editPayload.title ?? note.title,
+            content: editPayload.content ?? '',
+            ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
+          },
+          { skipFloatSync: true }
+        );
       } else {
         // Save background note edit directly
+        state.lastLocalEditAtByNote.set(note.id, Date.now());
         note.title = editPayload.title ?? note.title;
         if (state.unlockedNotesPassphrases.has(note.id)) {
           state.unlockedNotesPlaintext.set(note.id, editPayload.content ?? '');
         } else {
           note.content = editPayload.content ?? '';
         }
+        broadcastLiveNoteSync(note, editPayload.content ?? '');
         renderNotesList();
         buildNoteUpdatePatch(note, {
           title: note.title,
@@ -2157,6 +2170,11 @@ function initAuthHandlers() {
 
   supabaseClient.auth.onAuthStateChange((event, session) => {
     state.accessToken = session?.access_token || '';
+    if (session?.access_token) {
+      try {
+        supabaseClient.realtime.setAuth(session.access_token);
+      } catch (_e) {}
+    }
     if (event === 'PASSWORD_RECOVERY') {
       if (session?.user) enforceProtectedRoute(session);
       if (el.modalResetPassword) {
@@ -3052,10 +3070,27 @@ function subscribeToProjectRealtime(projectId) {
   }
   state.onlineMemberIds.clear();
 
-  const channel = supabaseClient
-    .channel(`hoverpad-project-${projectId}`, {
-      config: { presence: { key: state.user?.id || 'anon' } }
-    })
+  if (state.accessToken) {
+    try {
+      supabaseClient.realtime.setAuth(state.accessToken);
+    } catch (_e) {}
+  }
+
+  const channel = supabaseClient.channel(`hoverpad-project-${projectId}`, {
+    config: {
+      broadcast: { self: false },
+      presence: { key: state.user?.id || 'anon' }
+    }
+  });
+  state.realtimeChannel = channel;
+
+  const syncOnlinePresence = () => {
+    const presenceState = channel.presenceState();
+    state.onlineMemberIds = new Set(Object.keys(presenceState));
+    renderMembersList();
+  };
+
+  channel
     .on(
       'postgres_changes',
       {
@@ -3113,13 +3148,14 @@ function subscribeToProjectRealtime(projectId) {
         renderProjectsSidebar();
       }
     )
-    .on('presence', { event: 'sync' }, () => {
-      const presenceState = channel.presenceState();
-      state.onlineMemberIds = new Set(Object.keys(presenceState));
-      renderMembersList();
+    .on('presence', { event: 'sync' }, syncOnlinePresence)
+    .on('presence', { event: 'join' }, syncOnlinePresence)
+    .on('presence', { event: 'leave' }, syncOnlinePresence)
+    .on('broadcast', { event: 'note_live_sync' }, ({ payload }) => {
+      handleLiveBroadcastNotePatch(payload);
     })
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
-      if (!payload || payload.userId === state.user?.id) return;
+      if (!payload || payload.clientId === state.clientInstanceId) return;
       if (payload.noteId === state.activeNoteId && el.typingPresencePill) {
         el.typingPresencePill.textContent = `${payload.userName || 'Teammate'} is typing...`;
         el.typingPresencePill.classList.remove('hidden');
@@ -3136,7 +3172,7 @@ function subscribeToProjectRealtime(projectId) {
         realtimeReconnectAttempts = 0;
         setOnlineStatusIndicator(true);
         if (state.user?.id) {
-          await channel.track({ user_id: state.user.id, name: getDisplayName() });
+          await channel.track({ user_id: state.user.id, name: getDisplayName(), online_at: new Date().toISOString() });
         }
         if (wasRecovering && state.activeProjectId === projectId) {
           loadNotes(projectId);
@@ -3155,8 +3191,6 @@ function subscribeToProjectRealtime(projectId) {
         }, delayMs);
       }
     });
-
-  state.realtimeChannel = channel;
 }
 
 function broadcastTypingPresence() {
@@ -3168,11 +3202,85 @@ function broadcastTypingPresence() {
     type: 'broadcast',
     event: 'typing',
     payload: {
+      clientId: state.clientInstanceId,
       noteId: state.activeNoteId,
       userId: state.user.id,
       userName: getDisplayName()
     }
   });
+}
+
+function broadcastLiveNoteSync(note, plainContent) {
+  if (!state.realtimeChannel || !note || !state.user) return;
+  // Never broadcast plaintext for E2EE notes — encrypted notes sync via ciphertext in postgres_changes
+  if (isEncryptedPayload(note.content) || state.unlockedNotesPassphrases.has(note.id)) return;
+  const now = Date.now();
+  if (now - state.lastLiveBroadcastAt < 80) return;
+  state.lastLiveBroadcastAt = now;
+  state.realtimeChannel.send({
+    type: 'broadcast',
+    event: 'note_live_sync',
+    payload: {
+      clientId: state.clientInstanceId,
+      noteId: note.id,
+      title: note.title || '',
+      content: plainContent !== undefined ? plainContent : note.content || '',
+      updatedBy: state.user.id,
+      updatedByName: getDisplayName(),
+      updatedAt: new Date().toISOString()
+    }
+  });
+}
+
+function applyIncomingNoteToEditorDom(note, plaintext, updatedByName, updatedAt) {
+  if (state.activeNoteId !== note.id) return;
+  renderNoteImagesView(note);
+
+  const isEditingTitle = document.hasFocus() && document.activeElement === el.noteTitleInput;
+  const isEditingContent = document.hasFocus() && document.activeElement === el.noteContentInput;
+
+  if (!isEditingTitle && el.noteTitleInput.value !== (note.title || '')) {
+    el.noteTitleInput.value = note.title || '';
+  }
+  if (plaintext !== null && el.noteContentInput.value !== plaintext) {
+    if (isEditingContent) {
+      const selStart = el.noteContentInput.selectionStart;
+      const selEnd = el.noteContentInput.selectionEnd;
+      el.noteContentInput.value = plaintext;
+      el.noteContentInput.setSelectionRange(
+        Math.min(selStart, plaintext.length),
+        Math.min(selEnd, plaintext.length)
+      );
+    } else {
+      el.noteContentInput.value = plaintext;
+    }
+  }
+
+  el.noteUpdatedBy.textContent = updatedByName
+    ? `Live update by ${updatedByName} • ${formatTimeAgo(updatedAt)}`
+    : 'Synced live';
+  updateE2eeToolbarButton(note);
+  if (plaintext !== null) {
+    renderSnippetsQuickCopy(plaintext);
+  }
+}
+
+function handleLiveBroadcastNotePatch(payload) {
+  if (!payload || !payload.noteId || payload.clientId === state.clientInstanceId) return;
+  const idx = state.notes.findIndex((n) => n.id === payload.noteId);
+  if (idx === -1) return;
+  const note = state.notes[idx];
+  if (isEncryptedPayload(note.content)) return;
+
+  note.title = payload.title ?? note.title;
+  note.content = payload.content ?? note.content;
+  note.updated_by = payload.updatedBy || note.updated_by;
+  note.updated_by_name = payload.updatedByName || note.updated_by_name;
+  note.updated_at = payload.updatedAt || new Date().toISOString();
+
+  syncFloatingNoteWindowIfOpen(note);
+  renderNotesList();
+  applyIncomingNoteToEditorDom(note, note.content, note.updated_by_name, note.updated_at);
 }
 
 async function handleRealtimeNoteEvent(payload) {
@@ -3187,6 +3295,15 @@ async function handleRealtimeNoteEvent(payload) {
       if (!state.activeNoteId) selectNote(newRow.id);
     }
   } else if (eventType === 'UPDATE' && newRow) {
+    // Ignore stale self-echo while this client has newer local keystrokes in flight
+    const lastLocalEdit = state.lastLocalEditAtByNote.get(newRow.id) || 0;
+    const isOwnPendingEcho =
+      newRow.updated_by === state.user?.id &&
+      (state.saveTimeoutNoteId === newRow.id || Date.now() - lastLocalEdit < 1500);
+    if (isOwnPendingEcho) {
+      return;
+    }
+
     const idx = state.notes.findIndex((n) => n.id === newRow.id);
     if (idx !== -1) {
       state.notes[idx] = newRow;
@@ -3212,38 +3329,8 @@ async function handleRealtimeNoteEvent(payload) {
     renderNotesList();
 
     if (state.activeNoteId === newRow.id) {
-      renderNoteImagesView(newRow);
-      const isEditingLocally =
-        document.activeElement === el.noteContentInput ||
-        document.activeElement === el.noteTitleInput;
-
       const plaintext = getEffectiveNotePlaintext(newRow);
-      if (newRow.updated_by !== state.user?.id) {
-        if (document.activeElement !== el.noteTitleInput) {
-          el.noteTitleInput.value = newRow.title || '';
-        }
-        if (plaintext !== null) {
-          if (document.activeElement === el.noteContentInput) {
-            // Preserve cursor position when a teammate edits simultaneously
-            const selStart = el.noteContentInput.selectionStart;
-            const selEnd = el.noteContentInput.selectionEnd;
-            el.noteContentInput.value = plaintext;
-            el.noteContentInput.setSelectionRange(
-              Math.min(selStart, plaintext.length),
-              Math.min(selEnd, plaintext.length)
-            );
-          } else {
-            el.noteContentInput.value = plaintext;
-          }
-        }
-      }
-      el.noteUpdatedBy.textContent = newRow.updated_by_name
-        ? `Live update by ${newRow.updated_by_name} • ${formatTimeAgo(newRow.updated_at)}`
-        : 'Synced live';
-      updateE2eeToolbarButton(newRow);
-      if (plaintext !== null) {
-        renderSnippetsQuickCopy(plaintext);
-      }
+      applyIncomingNoteToEditorDom(newRow, plaintext, newRow.updated_by_name, newRow.updated_at);
     }
   } else if (eventType === 'DELETE' && oldRow) {
     state.notes = state.notes.filter((n) => n.id !== oldRow.id);
@@ -3348,10 +3435,13 @@ async function flushPendingNoteSaveImmediate() {
   if (!state.saveTimeout) return;
   clearTimeout(state.saveTimeout);
   state.saveTimeout = null;
-  const note = state.notes.find((n) => n.id === state.activeNoteId);
+  const targetId = state.saveTimeoutNoteId || state.activeNoteId;
+  state.saveTimeoutNoteId = null;
+  const note = state.notes.find((n) => n.id === targetId);
   if (!note || !state.user) return;
   if (isEncryptedPayload(note.content) && !state.unlockedNotesPassphrases.has(note.id)) return;
 
+  state.lastLocalEditAtByNote.set(note.id, Date.now());
   const { patch } = await buildNoteUpdatePatch(note);
   saveOfflineSnapshot();
   const { error } = await supabaseClient.from('notes').update(patch).eq('id', note.id);
@@ -3360,11 +3450,12 @@ async function flushPendingNoteSaveImmediate() {
   }
 }
 
-function scheduleNoteSave(partialUpdates = {}) {
+function scheduleNoteSave(partialUpdates = {}, options = {}) {
   const note = state.notes.find((n) => n.id === state.activeNoteId);
   if (!note || !state.user) return;
   if (isEncryptedPayload(note.content) && !state.unlockedNotesPassphrases.has(note.id)) return;
 
+  state.lastLocalEditAtByNote.set(note.id, Date.now());
   broadcastTypingPresence();
 
   const updatedContent =
@@ -3378,15 +3469,23 @@ function scheduleNoteSave(partialUpdates = {}) {
   if (partialUpdates.title !== undefined) note.title = partialUpdates.title;
   else note.title = el.noteTitleInput.value;
 
-  syncFloatingNoteWindowIfOpen(note);
+  // Broadcast live keystrokes (~80ms) to other users & other devices immediately
+  broadcastLiveNoteSync(note, updatedContent);
+
+  if (!options.skipFloatSync) {
+    syncFloatingNoteWindowIfOpen(note);
+  }
 
   el.noteSaveStatus.textContent = navigator.onLine ? 'Syncing...' : 'Cached offline';
   renderNotesList();
   renderSnippetsQuickCopy(updatedContent);
 
   if (state.saveTimeout) clearTimeout(state.saveTimeout);
+  state.saveTimeoutNoteId = note.id;
   state.saveTimeout = setTimeout(async () => {
     state.saveTimeout = null;
+    state.saveTimeoutNoteId = null;
+    state.lastLocalEditAtByNote.set(note.id, Date.now());
     const { patch } = await buildNoteUpdatePatch(note, partialUpdates);
     saveOfflineSnapshot();
 
@@ -4687,6 +4786,11 @@ function escapeHtml(str) {
   const { data } = await supabaseClient.auth.getSession();
   if (data?.session) {
     state.accessToken = data.session.access_token || '';
+    if (state.accessToken) {
+      try {
+        supabaseClient.realtime.setAuth(state.accessToken);
+      } catch (_e) {}
+    }
     enforceProtectedRoute(data.session);
   } else {
     state.accessToken = '';
