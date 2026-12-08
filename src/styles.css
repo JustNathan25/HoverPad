@@ -1493,7 +1493,7 @@ input[type='range'].macos-slider::-webkit-slider-thumb:hover {
   border: 1px solid var(--border-bento);
   border-radius: 16px;
   box-shadow: var(--shadow-modal);
-  z-index: 400;
+  z-index: 9999;
   display: flex;
   flex-direction: column;
   overflow: hidden;

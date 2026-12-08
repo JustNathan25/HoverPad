@@ -3688,7 +3688,7 @@ function initNotificationCenterAndUpdater() {
   });
 
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('#notif-center-wrap')) {
+    if (!e.target.closest('#notif-center-wrap') && !e.target.closest('#notif-center-dropdown')) {
       el.notifCenterDropdown?.classList.add('hidden');
     }
   });

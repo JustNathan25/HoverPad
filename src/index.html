@@ -66,55 +66,6 @@
           <span class="material-symbols-outlined tb-icon" id="notif-bell-icon">notifications</span>
           <span class="notif-badge" id="notif-unread-badge">1</span>
         </button>
-
-        <!-- Notification Center Popover Panel -->
-        <div class="notif-center-dropdown hidden" id="notif-center-dropdown">
-          <div class="notif-header">
-            <div class="notif-header-title">
-              <span>Notification Center</span>
-              <span class="notif-version-pill" id="notif-current-version">v2.8.2</span>
-            </div>
-            <div class="notif-header-actions">
-              <button type="button" class="notif-action-link" id="btn-notif-check-updates" title="Check GitHub for new HoverPad updates">
-                <span class="material-symbols-outlined" style="font-size:13px;">sync</span>
-                <span>Check Updates</span>
-              </button>
-              <button type="button" class="notif-action-link" id="btn-notif-clear-all" title="Mark all notifications as read">
-                <span>Clear</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Quick Auto-Update Switch Strip inside Notification Center -->
-          <div class="notif-autoupdate-bar">
-            <div class="notif-autoupdate-info">
-              <span class="material-symbols-outlined" style="font-size:16px;color:var(--accent-text);">system_update_alt</span>
-              <div>
-                <div class="notif-autoupdate-title">Automatic App Updates</div>
-                <div class="notif-autoupdate-sub" id="notif-autoupdate-status">Auto-installs latest GitHub releases</div>
-              </div>
-            </div>
-            <input type="checkbox" id="toggle-notif-autoupdate" class="macos-checkbox" checked title="Turn Automatic Updates On or Off" />
-          </div>
-
-          <!-- Active Update Callout Banner (Shown when update is available or downloaded) -->
-          <div id="notif-update-banner" class="notif-update-banner hidden">
-            <div class="notif-update-top">
-              <span class="material-symbols-outlined" style="font-size:17px;color:var(--emerald-dot);">new_releases</span>
-              <strong id="notif-update-title">New Update Ready!</strong>
-            </div>
-            <ul id="notif-update-notes" class="notif-update-notes"></ul>
-            <button type="button" class="btn-primary btn-sm btn-block" id="btn-notif-apply-update">
-              <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
-              <span id="btn-notif-apply-label">Apply Update &amp; Reload Now</span>
-            </button>
-          </div>
-
-          <!-- Notifications & Release History Feed -->
-          <div id="notif-feed-list" class="notif-feed-list">
-            <!-- Populated dynamically -->
-          </div>
-        </div>
       </div>
 
       <div class="tb-divider hidden" id="topbar-avatar-divider"></div>
@@ -123,6 +74,55 @@
       <button class="topbar-avatar hidden" id="topbar-user-avatar" title="Settings" type="button">HP</button>
     </div>
   </header>
+
+  <!-- Notification Center Popover Panel (Top-level on body so it NEVER renders behind panes) -->
+  <div class="notif-center-dropdown hidden" id="notif-center-dropdown">
+    <div class="notif-header">
+      <div class="notif-header-title">
+        <span>Notification Center</span>
+        <span class="notif-version-pill" id="notif-current-version">v2.8.2</span>
+      </div>
+      <div class="notif-header-actions">
+        <button type="button" class="notif-action-link" id="btn-notif-check-updates" title="Check GitHub for new HoverPad updates">
+          <span class="material-symbols-outlined" style="font-size:13px;">sync</span>
+          <span>Check Updates</span>
+        </button>
+        <button type="button" class="notif-action-link" id="btn-notif-clear-all" title="Mark all notifications as read">
+          <span>Clear</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Auto-Update Switch Strip inside Notification Center -->
+    <div class="notif-autoupdate-bar">
+      <div class="notif-autoupdate-info">
+        <span class="material-symbols-outlined" style="font-size:16px;color:var(--accent-text);">system_update_alt</span>
+        <div>
+          <div class="notif-autoupdate-title">Automatic App Updates</div>
+          <div class="notif-autoupdate-sub" id="notif-autoupdate-status">Auto-installs latest GitHub releases</div>
+        </div>
+      </div>
+      <input type="checkbox" id="toggle-notif-autoupdate" class="macos-checkbox" checked title="Turn Automatic Updates On or Off" />
+    </div>
+
+    <!-- Active Update Callout Banner (Shown when update is available or downloaded) -->
+    <div id="notif-update-banner" class="notif-update-banner hidden">
+      <div class="notif-update-top">
+        <span class="material-symbols-outlined" style="font-size:17px;color:var(--emerald-dot);">new_releases</span>
+        <strong id="notif-update-title">New Update Ready!</strong>
+      </div>
+      <ul id="notif-update-notes" class="notif-update-notes"></ul>
+      <button type="button" class="btn-primary btn-sm btn-block" id="btn-notif-apply-update">
+        <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
+        <span id="btn-notif-apply-label">Apply Update &amp; Reload Now</span>
+      </button>
+    </div>
+
+    <!-- Notifications & Release History Feed -->
+    <div id="notif-feed-list" class="notif-feed-list">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
 
   <!-- Toast Notification Banner -->
   <div id="toast-container" class="toast-container"></div>
