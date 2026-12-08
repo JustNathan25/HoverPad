@@ -416,14 +416,6 @@ function normalizeImagesList(raw) {
   return raw.filter((img) => img && typeof img.dataUrl === 'string' && img.dataUrl.startsWith('data:image/'));
 }
 
-function updateImagesBadge() {
-  const count = floatState.images.length;
-  if (fel.imagesCount) {
-    fel.imagesCount.textContent = String(count);
-    fel.imagesCount.classList.toggle('hidden', count === 0);
-  }
-}
-
 function renderFloatImages() {
   syncFloatMediaEmptyAndBadge();
   const list = floatState.images;

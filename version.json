@@ -1,12 +1,12 @@
 {
-  "version": "2.8.7",
-  "releaseDate": "2026-12-09T05:10:00+08:00",
-  "title": "HoverPad v2.8.7 — Instant Live Sync Between Large Screen, Sticky Notes & Collaborators",
+  "version": "2.8.8",
+  "releaseDate": "2026-12-09T05:15:00+08:00",
+  "title": "HoverPad v2.8.8 — Audit Bugfixes (Note Switching, Web Floating Note Sync & Reconnect Status)",
   "mandatory": false,
   "notes": [
-    "Fixed Sticky Note <-> Main Workspace sync stall caused by separate Electron window focus state and echo loops.",
-    "Added instant Realtime broadcast live note sync (~80ms) alongside Postgres Realtime for collaborators and same-account multi-device editing.",
-    "Fixed Realtime JWT refresh (realtime.setAuth), presence join/leave updates, and stale DB self-echo protection."
+    "Flushed pending edits before switching notes so rapid note switching never drops or crosses edits.",
+    "Unified Electron and Web floating sticky-note handlers so video upload/delete and background edits work identically on Web and Desktop.",
+    "Fixed Reconnecting status indicator and added cache-busting timestamps to OTA update requests."
   ],
   "files": [
     "assets/icon.ico",

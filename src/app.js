@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.8.7';
+const APP_CURRENT_VERSION = '2.8.8';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -1397,25 +1397,76 @@ function initWindowControls() {
   setOnlineStatusIndicator(navigator.onLine);
   initNotificationCenterAndUpdater();
 
-  // Listen for live edits from Web Document Picture-in-Picture floating note windows
-  window.addEventListener('message', (e) => {
-    if (e.data?.type === 'note-pad:edit' && e.data.payload) {
-      const editPayload = e.data.payload;
-      const note = state.notes.find((n) => n.id === editPayload.id);
-      if (!note) return;
-      if (Array.isArray(editPayload.images)) {
-        note.images = editPayload.images;
+  // Shared handler for edits/media actions coming from Electron or Web Floating Sticky Notes
+  function handleFloatingNoteEditPayload(editPayload) {
+    if (!editPayload || !editPayload.id) return;
+    if (editPayload.deleteVideoId) {
+      const list = state.noteVideosByNoteId.get(editPayload.id) || [];
+      const target = list.find((v) => v.id === editPayload.deleteVideoId);
+      if (target) deleteNoteVideo(target);
+      return;
+    }
+    if (editPayload.uploadedVideoMeta) {
+      const targetNote = state.notes.find((n) => n.id === editPayload.id);
+      if (targetNote) {
+        registerUploadedNoteVideo(targetNote, editPayload.uploadedVideoMeta).catch((err) => {
+          showToast(`Video save failed: ${err.message}`, false);
+        });
       }
-      if (state.activeNoteId === note.id) {
-        el.noteTitleInput.value = editPayload.title ?? note.title;
-        el.noteContentInput.value = editPayload.content ?? '';
-        renderNoteImagesView(note);
-        scheduleNoteSave({
+      return;
+    }
+    if (editPayload.requestVideoUpload) {
+      state.activeNoteId = editPayload.id;
+      el.noteMediaFileInput?.click();
+      return;
+    }
+    const note = state.notes.find((n) => n.id === editPayload.id);
+    if (!note) return;
+
+    if (Array.isArray(editPayload.images)) {
+      note.images = editPayload.images;
+    }
+
+    if (state.activeNoteId === note.id) {
+      if (editPayload.title !== undefined && el.noteTitleInput.value !== editPayload.title) {
+        el.noteTitleInput.value = editPayload.title;
+      }
+      if (editPayload.content !== undefined && el.noteContentInput.value !== editPayload.content) {
+        el.noteContentInput.value = editPayload.content;
+      }
+      renderNoteImagesView(note);
+      scheduleNoteSave(
+        {
           title: editPayload.title ?? note.title,
           content: editPayload.content ?? '',
           ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
-        });
+        },
+        { skipFloatSync: true }
+      );
+    } else {
+      state.lastLocalEditAtByNote.set(note.id, Date.now());
+      note.title = editPayload.title ?? note.title;
+      if (state.unlockedNotesPassphrases.has(note.id)) {
+        state.unlockedNotesPlaintext.set(note.id, editPayload.content ?? '');
+      } else {
+        note.content = editPayload.content ?? '';
       }
+      broadcastLiveNoteSync(note, editPayload.content ?? '');
+      renderNotesList();
+      buildNoteUpdatePatch(note, {
+        title: note.title,
+        content: editPayload.content ?? '',
+        ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
+      }).then(({ patch }) => {
+        supabaseClient.from('notes').update(patch).eq('id', note.id);
+      });
+    }
+  }
+
+  // Listen for live edits from Web Document Picture-in-Picture floating note windows
+  window.addEventListener('message', (e) => {
+    if (e.data?.type === 'note-pad:edit' && e.data.payload) {
+      handleFloatingNoteEditPayload(e.data.payload);
     }
   });
 
@@ -1488,71 +1539,7 @@ function initWindowControls() {
     });
 
     // When a user edits a note inside its floating pinned window, sync back to workspace & Supabase
-    window.hoverpadDesktop.onNoteEditedFromFloat((editPayload) => {
-      if (!editPayload || !editPayload.id) return;
-      if (editPayload.deleteVideoId) {
-        const list = state.noteVideosByNoteId.get(editPayload.id) || [];
-        const target = list.find((v) => v.id === editPayload.deleteVideoId);
-        if (target) deleteNoteVideo(target);
-        return;
-      }
-      if (editPayload.uploadedVideoMeta) {
-        const targetNote = state.notes.find((n) => n.id === editPayload.id);
-        if (targetNote) {
-          registerUploadedNoteVideo(targetNote, editPayload.uploadedVideoMeta).catch((err) => {
-            showToast(`Video save failed: ${err.message}`, false);
-          });
-        }
-        return;
-      }
-      if (editPayload.requestVideoUpload) {
-        state.activeNoteId = editPayload.id;
-        el.noteMediaFileInput?.click();
-        return;
-      }
-      const note = state.notes.find((n) => n.id === editPayload.id);
-      if (!note) return;
-
-      if (Array.isArray(editPayload.images)) {
-        note.images = editPayload.images;
-      }
-
-      if (state.activeNoteId === note.id) {
-        if (editPayload.title !== undefined && el.noteTitleInput.value !== editPayload.title) {
-          el.noteTitleInput.value = editPayload.title;
-        }
-        if (editPayload.content !== undefined && el.noteContentInput.value !== editPayload.content) {
-          el.noteContentInput.value = editPayload.content;
-        }
-        renderNoteImagesView(note);
-        scheduleNoteSave(
-          {
-            title: editPayload.title ?? note.title,
-            content: editPayload.content ?? '',
-            ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
-          },
-          { skipFloatSync: true }
-        );
-      } else {
-        // Save background note edit directly
-        state.lastLocalEditAtByNote.set(note.id, Date.now());
-        note.title = editPayload.title ?? note.title;
-        if (state.unlockedNotesPassphrases.has(note.id)) {
-          state.unlockedNotesPlaintext.set(note.id, editPayload.content ?? '');
-        } else {
-          note.content = editPayload.content ?? '';
-        }
-        broadcastLiveNoteSync(note, editPayload.content ?? '');
-        renderNotesList();
-        buildNoteUpdatePatch(note, {
-          title: note.title,
-          content: editPayload.content ?? '',
-          ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
-        }).then(({ patch }) => {
-          supabaseClient.from('notes').update(patch).eq('id', note.id);
-        });
-      }
-    });
+    window.hoverpadDesktop.onNoteEditedFromFloat(handleFloatingNoteEditPayload);
 
     // Focus a specific note in main workspace when clicking "Open in Main" from a floating note
     window.hoverpadDesktop.onFocusNoteInMain((noteId) => {
@@ -2730,6 +2717,10 @@ function updateE2eeToolbarButton(note) {
 }
 
 function selectNote(noteId, openMobileEditor = false) {
+  const isSwitchingNote = Boolean(state.activeNoteId && state.activeNoteId !== noteId);
+  if (isSwitchingNote && state.saveTimeout) {
+    flushPendingNoteSaveImmediate();
+  }
   state.activeNoteId = noteId;
   state.revealedSecretLines.clear();
   if (openMobileEditor && noteId) {
@@ -2750,7 +2741,7 @@ function selectNote(noteId, openMobileEditor = false) {
   el.editorEmptyState.classList.add('hidden');
   el.editorActiveContainer.classList.remove('hidden');
 
-  if (document.activeElement !== el.noteTitleInput) {
+  if (isSwitchingNote || document.activeElement !== el.noteTitleInput) {
     el.noteTitleInput.value = note.title || '';
   }
 
@@ -3182,7 +3173,7 @@ function subscribeToProjectRealtime(projectId) {
         if (!state.user || state.activeProjectId !== projectId || !navigator.onLine) return;
         realtimeReconnectAttempts += 1;
         const delayMs = Math.min(20000, 2000 * Math.pow(2, realtimeReconnectAttempts - 1));
-        if (el.syncStatusText) el.syncStatusText.textContent = 'Reconnecting...';
+        if (el.noteSaveStatus) el.noteSaveStatus.textContent = 'Reconnecting...';
         clearRealtimeReconnectTimer();
         realtimeReconnectTimer = setTimeout(() => {
           if (state.user && state.activeProjectId === projectId && navigator.onLine) {

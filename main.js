@@ -263,7 +263,7 @@ async function downloadAndApplyOtaUpdate(remoteManifest) {
 
   for (const safeRel of filesToSync) {
     if (safeRel === 'version.json') continue; // Written last as atomic completion marker
-    const rawBuffer = await fetchUrlBuffer(`${GITHUB_RAW_BASE}/${safeRel}`);
+    const rawBuffer = await fetchUrlBuffer(`${GITHUB_RAW_BASE}/${safeRel}?t=${Date.now()}`);
     for (const baseDir of targetDirs) {
       try {
         const resolvedBase = path.resolve(baseDir);
@@ -296,7 +296,7 @@ async function downloadAndApplyOtaUpdate(remoteManifest) {
 async function checkForAppUpdates({ manual = false, applyNow = false } = {}) {
   const localManifest = getLocalVersionManifest();
   try {
-    const remoteJsonStr = await fetchUrlText(`${GITHUB_RAW_BASE}/version.json`);
+    const remoteJsonStr = await fetchUrlText(`${GITHUB_RAW_BASE}/version.json?t=${Date.now()}`);
     const remoteManifest = JSON.parse(remoteJsonStr);
     const cmp = compareSemver(remoteManifest.version, localManifest.version);
     const hasUpdate = cmp > 0;
