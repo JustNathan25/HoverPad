@@ -1,18 +1,16 @@
 /**
- * HoverPad — Dedicated Floating Pinned Note Window Controller
- * Only individual pinned notes float Always-On-Top of the screen
+ * HoverPad — Clean Floating Sticky Note Controller
+ * Direct sticky-note text editing + Images tab with upload, paste & live workspace sync
  */
 
 const floatState = {
   noteId: null,
   title: '',
   content: '',
-  projectName: 'Workspace',
+  images: [], // [{ id, name, dataUrl, created_at }]
+  projectName: 'HoverPad',
   theme: 'light',
-  mode: 'snippets', // 'snippets' | 'edit'
-  maskSecrets: true,
-  revealedSecrets: new Set(),
-  lines: [],
+  tab: 'text', // 'text' | 'images'
   editTimer: null
 };
 
@@ -22,160 +20,23 @@ const fel = {
   btnOpenMain: document.getElementById('btn-float-open-main'),
   btnClose: document.getElementById('btn-float-close'),
   titleInput: document.getElementById('float-note-title'),
-  btnCopyAll: document.getElementById('btn-float-copy-all'),
-  tabSnippets: document.getElementById('float-tab-snippets'),
-  tabEdit: document.getElementById('float-tab-edit'),
-  btnPasteLine: document.getElementById('btn-float-paste-line'),
-  snippetsView: document.getElementById('float-snippets-view'),
+  tabText: document.getElementById('float-tab-text'),
+  tabImages: document.getElementById('float-tab-images'),
+  imagesCount: document.getElementById('float-images-count'),
+  btnUploadImage: document.getElementById('btn-float-upload-image'),
+  fileInput: document.getElementById('float-image-file-input'),
+  dropZone: document.getElementById('float-drop-zone'),
   textarea: document.getElementById('float-content-textarea'),
+  imagesPane: document.getElementById('float-images-pane'),
+  imagesEmpty: document.getElementById('float-images-empty'),
+  imagesGrid: document.getElementById('float-images-grid'),
   statusText: document.getElementById('float-status-text'),
+  lightbox: document.getElementById('float-image-lightbox'),
+  lightboxImg: document.getElementById('float-lightbox-img'),
+  lightboxName: document.getElementById('float-lightbox-name'),
+  btnCloseLightbox: document.getElementById('btn-float-close-lightbox'),
   toastContainer: document.getElementById('toast-container')
 };
-
-function showFloatToast(msg) {
-  const t = document.createElement('div');
-  t.className = 'toast success';
-  t.innerHTML = `
-    <span class="material-symbols-outlined" style="font-size:14px;color:var(--emerald-dot)">check_circle</span>
-    <span>${escapeHtml(msg)}</span>
-  `;
-  fel.toastContainer.appendChild(t);
-  setTimeout(() => t.remove(), 1900);
-}
-
-function applyFloatTheme(theme) {
-  floatState.theme = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.classList.toggle('theme-dark', floatState.theme === 'dark');
-  document.documentElement.classList.toggle('theme-light', floatState.theme === 'light');
-}
-
-function setFloatMode(mode) {
-  floatState.mode = mode;
-  const isSnippets = mode === 'snippets';
-  fel.tabSnippets.classList.toggle('active', isSnippets);
-  fel.tabEdit.classList.toggle('active', !isSnippets);
-  fel.snippetsView.classList.toggle('hidden', !isSnippets);
-  fel.textarea.classList.toggle('hidden', isSnippets);
-  if (isSnippets) {
-    renderFloatSnippets();
-  }
-}
-
-function classifyLine(lineText) {
-  const trimmed = lineText.trim();
-  if (/^(https?:\/\/|wss?:\/\/)/i.test(trimmed)) {
-    return { icon: 'link', cssClass: 'is-url', isSecret: false };
-  }
-  if (
-    /^[A-Z0-9_]{2,}\s*=\s*\S+/.test(trimmed) ||
-    /(KEY|TOKEN|SECRET|PASSWORD|BEARER|PRIVATE|CREDENTIAL|AUTH)[_A-Z0-9]*\s*[:=]\s*\S+/i.test(trimmed) ||
-    /^(sk_live_|pk_live_|ghp_|gho_|glpat-|xox[baprs]-|eyJ[A-Za-z0-9_-]{10,})/i.test(trimmed)
-  ) {
-    return { icon: 'key', cssClass: 'is-secret', isSecret: true };
-  }
-  return { icon: 'terminal', cssClass: '', isSecret: false };
-}
-
-function maskSecretValue(lineText) {
-  const eqIdx = lineText.indexOf('=');
-  const colonIdx = lineText.indexOf(':');
-  const splitIdx = eqIdx !== -1 ? eqIdx : colonIdx;
-  if (splitIdx !== -1 && splitIdx < 45) {
-    return `${lineText.slice(0, splitIdx + 1)}••••••••••••`;
-  }
-  return '••••••••••••';
-}
-
-function renderFloatSnippets() {
-  fel.snippetsView.innerHTML = '';
-  const lines = String(floatState.content || '')
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
-  floatState.lines = lines;
-
-  if (lines.length === 0) {
-    fel.snippetsView.innerHTML = `
-      <div style="color:var(--text-dim);font-size:11.5px;text-align:center;padding:22px 10px;">
-        Empty note. Click <strong>Edit</strong> or <strong>+ Paste</strong> to add copyable lines.
-      </div>
-    `;
-    return;
-  }
-
-  lines.forEach((lineText, idx) => {
-    const numStr = String(idx + 1).padStart(2, '0');
-    const meta = classifyLine(lineText);
-    const isRevealed = floatState.revealedSecrets.has(idx);
-    const shouldMask = meta.isSecret && floatState.maskSecrets && !isRevealed;
-    const displayStr = shouldMask ? maskSecretValue(lineText) : lineText;
-
-    const row = document.createElement('div');
-    row.className = 'snippet-line-item';
-    row.style.padding = '7px 10px';
-    row.innerHTML = `
-      <div class="snippet-line-left">
-        <span class="snippet-line-num">${numStr}</span>
-        <span class="material-symbols-outlined snippet-type-icon">${meta.icon}</span>
-        <code class="snippet-line-text ${meta.cssClass}">${escapeHtml(displayStr)}</code>
-      </div>
-      <div style="display:flex;gap:4px;flex-shrink:0;">
-        ${
-          meta.isSecret && floatState.maskSecrets
-            ? `<button type="button" class="note-card-copy-btn" data-peek="${idx}">
-                 <span class="material-symbols-outlined" style="font-size:12px;">${isRevealed ? 'visibility_off' : 'visibility'}</span>
-               </button>`
-            : ''
-        }
-        <button type="button" class="note-card-copy-btn">
-          <span class="material-symbols-outlined" style="font-size:12px;">content_copy</span>
-          <span>Copy</span>
-        </button>
-      </div>
-    `;
-
-    const peekBtn = row.querySelector('[data-peek]');
-    if (peekBtn) {
-      peekBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (floatState.revealedSecrets.has(idx)) floatState.revealedSecrets.delete(idx);
-        else floatState.revealedSecrets.add(idx);
-        renderFloatSnippets();
-      });
-    }
-
-    row.addEventListener('click', async () => {
-      if (window.hoverpadDesktop) {
-        await window.hoverpadDesktop.copyText(lineText);
-      } else {
-        await navigator.clipboard.writeText(lineText);
-      }
-      showFloatToast(`Copied Line ${numStr}`);
-    });
-
-    fel.snippetsView.appendChild(row);
-  });
-}
-
-function emitEditToMain() {
-  if (!floatState.noteId) return;
-  fel.statusText.textContent = 'Syncing...';
-  if (floatState.editTimer) clearTimeout(floatState.editTimer);
-  floatState.editTimer = setTimeout(async () => {
-    const editPayload = {
-      id: floatState.noteId,
-      title: fel.titleInput.value,
-      content: fel.textarea.value
-    };
-    if (window.hoverpadDesktop) {
-      await window.hoverpadDesktop.sendFloatingNoteEdit(editPayload);
-    } else {
-      window.parent?.opener?.postMessage({ type: 'note-pad:edit', payload: editPayload }, '*');
-      window.opener?.postMessage({ type: 'note-pad:edit', payload: editPayload }, '*');
-    }
-    fel.statusText.textContent = 'Live synced with workspace';
-  }, 220);
-}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -185,11 +46,183 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function showFloatToast(msg, isSuccess = true) {
+  const t = document.createElement('div');
+  t.className = `toast ${isSuccess ? 'success' : ''}`;
+  t.innerHTML = `
+    <span class="material-symbols-outlined" style="font-size:14px;color:${isSuccess ? 'var(--emerald-dot)' : 'var(--danger)'}">${isSuccess ? 'check_circle' : 'error'}</span>
+    <span>${escapeHtml(msg)}</span>
+  `;
+  fel.toastContainer.appendChild(t);
+  setTimeout(() => t.remove(), 2000);
+}
+
+function applyFloatTheme(theme) {
+  floatState.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.classList.toggle('theme-dark', floatState.theme === 'dark');
+  document.documentElement.classList.toggle('theme-light', floatState.theme === 'light');
+}
+
+function setFloatTab(tab) {
+  floatState.tab = tab === 'images' ? 'images' : 'text';
+  const isImages = floatState.tab === 'images';
+  fel.tabText.classList.toggle('active', !isImages);
+  fel.tabImages.classList.toggle('active', isImages);
+  fel.textarea.classList.toggle('hidden', isImages);
+  fel.imagesPane.classList.toggle('hidden', !isImages);
+  if (isImages) {
+    renderFloatImages();
+  }
+}
+
+function normalizeImagesList(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((img) => img && typeof img.dataUrl === 'string' && img.dataUrl.startsWith('data:image/'));
+}
+
+function updateImagesBadge() {
+  const count = floatState.images.length;
+  if (fel.imagesCount) {
+    fel.imagesCount.textContent = String(count);
+    fel.imagesCount.classList.toggle('hidden', count === 0);
+  }
+}
+
+function renderFloatImages() {
+  updateImagesBadge();
+  const list = floatState.images;
+  fel.imagesEmpty.classList.toggle('hidden', list.length > 0);
+  fel.imagesGrid.classList.toggle('hidden', list.length === 0);
+  fel.imagesGrid.innerHTML = '';
+
+  list.forEach((img) => {
+    const tile = document.createElement('div');
+    tile.className = 'sticky-image-tile';
+    tile.title = img.name || 'Click to view full size';
+    tile.innerHTML = `
+      <img src="${img.dataUrl}" alt="${escapeHtml(img.name || 'Note image')}" />
+      <button type="button" class="sticky-image-del" title="Remove image" aria-label="Remove image">
+        <span class="material-symbols-outlined" style="font-size:14px;">close</span>
+      </button>
+    `;
+
+    tile.querySelector('.sticky-image-del').addEventListener('click', (e) => {
+      e.stopPropagation();
+      floatState.images = floatState.images.filter((item) => item.id !== img.id);
+      renderFloatImages();
+      emitEditToMain(true);
+      showFloatToast('Image removed');
+    });
+
+    tile.addEventListener('click', () => {
+      fel.lightboxImg.src = img.dataUrl;
+      fel.lightboxName.textContent = img.name || 'Image';
+      fel.lightbox.classList.remove('hidden');
+    });
+
+    fel.imagesGrid.appendChild(tile);
+  });
+}
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image format'));
+      img.onload = () => {
+        const MAX_DIM = 1280;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          const scale = Math.min(MAX_DIM / width, MAX_DIM / height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const mime = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+        let dataUrl = canvas.toDataURL(mime, 0.8);
+        if (!dataUrl.startsWith('data:image/')) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        }
+        resolve({
+          id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name || 'Image',
+          dataUrl,
+          created_at: new Date().toISOString()
+        });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleFloatImageFiles(files) {
+  const imageFiles = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+  if (imageFiles.length === 0) return;
+
+  if (floatState.images.length + imageFiles.length > 12) {
+    showFloatToast('Maximum 12 images per note', false);
+    return;
+  }
+
+  fel.statusText.textContent = 'Uploading image...';
+  let added = 0;
+  for (const file of imageFiles) {
+    try {
+      const item = await compressImageFile(file);
+      floatState.images.push(item);
+      added += 1;
+    } catch (_err) {
+      showFloatToast(`Failed to process ${file.name || 'image'}`, false);
+    }
+  }
+
+  if (added > 0) {
+    setFloatTab('images');
+    renderFloatImages();
+    emitEditToMain(true);
+    showFloatToast(added === 1 ? 'Image added' : `${added} images added`);
+  }
+}
+
+function emitEditToMain(immediate = false) {
+  if (!floatState.noteId) return;
+  fel.statusText.textContent = 'Syncing...';
+  if (floatState.editTimer) clearTimeout(floatState.editTimer);
+
+  const sendNow = async () => {
+    const editPayload = {
+      id: floatState.noteId,
+      title: fel.titleInput.value,
+      content: fel.textarea.value,
+      images: floatState.images
+    };
+    if (window.hoverpadDesktop) {
+      await window.hoverpadDesktop.sendFloatingNoteEdit(editPayload);
+    } else {
+      window.parent?.opener?.postMessage({ type: 'note-pad:edit', payload: editPayload }, '*');
+      window.opener?.postMessage({ type: 'note-pad:edit', payload: editPayload }, '*');
+    }
+    fel.statusText.textContent = 'Synced';
+  };
+
+  if (immediate) {
+    sendNow();
+  } else {
+    floatState.editTimer = setTimeout(sendNow, 220);
+  }
+}
+
 function applyIncomingPayload(payload) {
   if (!payload) return;
   floatState.noteId = payload.id;
-  floatState.projectName = payload.projectName || 'Workspace';
-  floatState.maskSecrets = payload.maskSecrets !== false;
+  floatState.projectName = payload.projectName || 'HoverPad';
   if (payload.theme) applyFloatTheme(payload.theme);
   fel.projectName.textContent = floatState.projectName;
 
@@ -200,7 +233,10 @@ function applyIncomingPayload(payload) {
   if (document.activeElement !== fel.textarea) {
     floatState.content = payload.content || '';
     fel.textarea.value = floatState.content;
-    renderFloatSnippets();
+  }
+  if (Array.isArray(payload.images)) {
+    floatState.images = normalizeImagesList(payload.images);
+    renderFloatImages();
   }
 }
 
@@ -212,7 +248,6 @@ function applyIncomingPayload(payload) {
     });
   }
 
-  // Also support Browser Document Picture-in-Picture / Web postMessage bridge
   window.addEventListener('message', (e) => {
     if (e.data?.type === 'note-pad:data') {
       applyIncomingPayload(e.data.payload);
@@ -246,58 +281,62 @@ function applyIncomingPayload(payload) {
     }
   });
 
-  fel.tabSnippets.addEventListener('click', () => setFloatMode('snippets'));
-  fel.tabEdit.addEventListener('click', () => setFloatMode('edit'));
+  fel.tabText.addEventListener('click', () => setFloatTab('text'));
+  fel.tabImages.addEventListener('click', () => setFloatTab('images'));
+
+  fel.btnUploadImage.addEventListener('click', () => fel.fileInput.click());
+  fel.imagesEmpty.addEventListener('click', () => fel.fileInput.click());
+  fel.fileInput.addEventListener('change', async (e) => {
+    await handleFloatImageFiles(e.target.files);
+    fel.fileInput.value = '';
+  });
+
+  // Drag & Drop image support onto the sticky note
+  fel.dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+  });
+  fel.dropZone.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    if (e.dataTransfer?.files?.length) {
+      await handleFloatImageFiles(e.dataTransfer.files);
+    }
+  });
+
+  // Paste image directly with Ctrl+V anywhere in the sticky note
+  window.addEventListener('paste', async (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files = [];
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      e.preventDefault();
+      await handleFloatImageFiles(files);
+    }
+  });
+
+  fel.btnCloseLightbox.addEventListener('click', () => fel.lightbox.classList.add('hidden'));
+  fel.lightbox.addEventListener('click', (e) => {
+    if (e.target === fel.lightbox) fel.lightbox.classList.add('hidden');
+  });
 
   fel.titleInput.addEventListener('input', () => {
     floatState.title = fel.titleInput.value;
-    emitEditToMain();
+    emitEditToMain(false);
   });
 
   fel.textarea.addEventListener('input', () => {
     floatState.content = fel.textarea.value;
-    renderFloatSnippets();
-    emitEditToMain();
+    emitEditToMain(false);
   });
 
-  fel.btnCopyAll.addEventListener('click', async () => {
-    const text = floatState.content || floatState.title || '';
-    if (window.hoverpadDesktop) {
-      await window.hoverpadDesktop.copyText(text);
-    } else {
-      await navigator.clipboard.writeText(text);
-    }
-    showFloatToast('Copied entire note');
-  });
-
-  fel.btnPasteLine.addEventListener('click', async () => {
-    const clip = window.hoverpadDesktop
-      ? await window.hoverpadDesktop.readClipboard()
-      : await navigator.clipboard.readText();
-    if (!clip || !clip.trim()) return;
-    const next = floatState.content
-      ? `${floatState.content.trimEnd()}\n${clip.trim()}`
-      : clip.trim();
-    floatState.content = next;
-    fel.textarea.value = next;
-    renderFloatSnippets();
-    emitEditToMain();
-    showFloatToast('Appended clipboard line');
-  });
-
-  window.addEventListener('keydown', async (e) => {
-    if (e.altKey && /^[1-9]$/.test(e.key)) {
-      const idx = parseInt(e.key, 10) - 1;
-      const line = floatState.lines[idx];
-      if (line) {
-        e.preventDefault();
-        if (window.hoverpadDesktop) {
-          await window.hoverpadDesktop.copyText(line);
-        } else {
-          await navigator.clipboard.writeText(line);
-        }
-        showFloatToast(`Copied Line 0${idx + 1}`);
-      }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !fel.lightbox.classList.contains('hidden')) {
+      fel.lightbox.classList.add('hidden');
     }
   });
 })();

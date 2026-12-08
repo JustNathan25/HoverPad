@@ -183,8 +183,18 @@ const el = {
   noteTitleInput: document.getElementById('note-title-input'),
   noteContentInput: document.getElementById('note-content-input'),
   noteSnippetsView: document.getElementById('note-snippets-view'),
+  noteImagesView: document.getElementById('note-images-view'),
+  noteImagesEmpty: document.getElementById('note-images-empty'),
+  noteImagesGrid: document.getElementById('note-images-grid'),
+  noteImagesCount: document.getElementById('note-images-count'),
   subtabEdit: document.getElementById('subtab-edit'),
   subtabSnippets: document.getElementById('subtab-snippets'),
+  subtabImages: document.getElementById('subtab-images'),
+  btnUploadNoteImage: document.getElementById('btn-upload-note-image'),
+  noteImageFileInput: document.getElementById('note-image-file-input'),
+  modalImageLightbox: document.getElementById('modal-image-lightbox'),
+  workspaceLightboxImg: document.getElementById('workspace-lightbox-img'),
+  workspaceLightboxTitle: document.getElementById('workspace-lightbox-title'),
   btnAppendClipboard: document.getElementById('btn-append-clipboard'),
 
   // Modals
@@ -449,7 +459,8 @@ function buildFloatingNotePayload(note) {
     content: plain !== null ? plain : '🔒 Unlock this encrypted note in HoverPad workspace first.',
     projectName: proj ? proj.name : 'Workspace',
     theme: state.theme,
-    maskSecrets: state.maskSecrets
+    maskSecrets: state.maskSecrets,
+    images: Array.isArray(note.images) ? note.images : []
   };
 }
 
@@ -679,11 +690,139 @@ function applyTheme(theme) {
 // =====================================================================
 // DESKTOP WINDOW CONTROLS & FLOATING NOTE BRIDGE
 // =====================================================================
+function getNoteImages(note) {
+  if (!note || !Array.isArray(note.images)) return [];
+  return note.images.filter((img) => img && typeof img.dataUrl === 'string' && img.dataUrl.startsWith('data:image/'));
+}
+
+function updateNoteImagesCountBadge(note) {
+  const count = getNoteImages(note).length;
+  if (el.noteImagesCount) {
+    el.noteImagesCount.textContent = String(count);
+    el.noteImagesCount.classList.toggle('hidden', count === 0);
+  }
+}
+
+function renderNoteImagesView(note) {
+  updateNoteImagesCountBadge(note);
+  if (!el.noteImagesGrid || !el.noteImagesEmpty) return;
+  const list = getNoteImages(note);
+  el.noteImagesEmpty.classList.toggle('hidden', list.length > 0);
+  el.noteImagesGrid.classList.toggle('hidden', list.length === 0);
+  el.noteImagesGrid.innerHTML = '';
+
+  list.forEach((img) => {
+    const card = document.createElement('div');
+    card.className = 'note-image-card';
+    card.title = img.name || 'Click to view full size';
+    card.innerHTML = `
+      <img src="${img.dataUrl}" alt="${escapeHtml(img.name || 'Note image')}" />
+      <button type="button" class="note-image-del-btn" title="Remove image" aria-label="Remove image">
+        <span class="material-symbols-outlined" style="font-size:15px;">close</span>
+      </button>
+    `;
+
+    card.querySelector('.note-image-del-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!note) return;
+      const nextImages = getNoteImages(note).filter((item) => item.id !== img.id);
+      note.images = nextImages;
+      renderNoteImagesView(note);
+      scheduleNoteSave({ images: nextImages });
+      showToast('Image removed from note');
+    });
+
+    card.addEventListener('click', () => {
+      if (el.workspaceLightboxImg) el.workspaceLightboxImg.src = img.dataUrl;
+      if (el.workspaceLightboxTitle) el.workspaceLightboxTitle.textContent = img.name || 'Image Preview';
+      openModal(el.modalImageLightbox);
+    });
+
+    el.noteImagesGrid.appendChild(card);
+  });
+}
+
+function compressWorkspaceImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const MAX_DIM = 1280;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          const scale = Math.min(MAX_DIM / width, MAX_DIM / height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const mime = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+        let dataUrl = canvas.toDataURL(mime, 0.8);
+        if (!dataUrl.startsWith('data:image/')) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        }
+        resolve({
+          id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name || 'Image',
+          dataUrl,
+          created_at: new Date().toISOString()
+        });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleWorkspaceImageFiles(files) {
+  const note = state.notes.find((n) => n.id === state.activeNoteId);
+  if (!note) {
+    showToast('Select or create a note first', false);
+    return;
+  }
+  const imageFiles = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+  if (imageFiles.length === 0) return;
+
+  const currentImages = getNoteImages(note);
+  if (currentImages.length + imageFiles.length > 12) {
+    showToast('Maximum 12 images per note', false);
+    return;
+  }
+
+  const nextImages = [...currentImages];
+  let added = 0;
+  for (const file of imageFiles) {
+    try {
+      const item = await compressWorkspaceImageFile(file);
+      nextImages.push(item);
+      added += 1;
+    } catch (_err) {
+      showToast(`Failed to upload ${file.name || 'image'}`, false);
+    }
+  }
+
+  if (added > 0) {
+    note.images = nextImages;
+    setEditorMode('images');
+    renderNoteImagesView(note);
+    scheduleNoteSave({ images: nextImages });
+    showToast(added === 1 ? 'Image uploaded to note' : `${added} images uploaded to note`);
+  }
+}
+
 function setEditorMode(mode) {
   state.editorSubtab = mode;
   const isSnippets = mode === 'snippets';
-  el.subtabEdit.classList.toggle('active', !isSnippets);
+  const isImages = mode === 'images';
+  el.subtabEdit.classList.toggle('active', !isSnippets && !isImages);
   el.subtabSnippets.classList.toggle('active', isSnippets);
+  el.subtabImages?.classList.toggle('active', isImages);
 
   const note = state.notes.find((n) => n.id === state.activeNoteId);
   const plaintext = getEffectiveNotePlaintext(note);
@@ -693,12 +832,17 @@ function setEditorMode(mode) {
     el.e2eeLockedOverlay.classList.remove('hidden');
     el.noteContentInput.classList.add('hidden');
     el.noteSnippetsView.classList.add('hidden');
+    el.noteImagesView?.classList.add('hidden');
   } else {
     el.e2eeLockedOverlay.classList.add('hidden');
-    el.noteContentInput.classList.toggle('hidden', isSnippets);
+    el.noteContentInput.classList.toggle('hidden', isSnippets || isImages);
     el.noteSnippetsView.classList.toggle('hidden', !isSnippets);
+    el.noteImagesView?.classList.toggle('hidden', !isImages);
+    updateNoteImagesCountBadge(note);
     if (isSnippets) {
       renderSnippetsQuickCopy(plaintext ?? el.noteContentInput.value);
+    } else if (isImages) {
+      renderNoteImagesView(note);
     }
   }
 }
@@ -714,12 +858,17 @@ function initWindowControls() {
       const editPayload = e.data.payload;
       const note = state.notes.find((n) => n.id === editPayload.id);
       if (!note) return;
+      if (Array.isArray(editPayload.images)) {
+        note.images = editPayload.images;
+      }
       if (state.activeNoteId === note.id) {
         el.noteTitleInput.value = editPayload.title ?? note.title;
         el.noteContentInput.value = editPayload.content ?? '';
+        renderNoteImagesView(note);
         scheduleNoteSave({
           title: editPayload.title ?? note.title,
-          content: editPayload.content ?? ''
+          content: editPayload.content ?? '',
+          ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
         });
       }
     }
@@ -799,12 +948,18 @@ function initWindowControls() {
       const note = state.notes.find((n) => n.id === editPayload.id);
       if (!note) return;
 
+      if (Array.isArray(editPayload.images)) {
+        note.images = editPayload.images;
+      }
+
       if (state.activeNoteId === note.id) {
         el.noteTitleInput.value = editPayload.title ?? note.title;
         el.noteContentInput.value = editPayload.content ?? '';
+        renderNoteImagesView(note);
         scheduleNoteSave({
           title: editPayload.title ?? note.title,
-          content: editPayload.content ?? ''
+          content: editPayload.content ?? '',
+          ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
         });
       } else {
         // Save background note edit directly
@@ -817,7 +972,8 @@ function initWindowControls() {
         renderNotesList();
         buildNoteUpdatePatch(note, {
           title: note.title,
-          content: editPayload.content ?? ''
+          content: editPayload.content ?? '',
+          ...(Array.isArray(editPayload.images) ? { images: editPayload.images } : {})
         }).then(({ patch }) => {
           supabaseClient.from('notes').update(patch).eq('id', note.id);
         });
@@ -2483,6 +2639,7 @@ async function handleRealtimeNoteEvent(payload) {
     renderNotesList();
 
     if (state.activeNoteId === newRow.id) {
+      renderNoteImagesView(newRow);
       const isEditingLocally =
         document.activeElement === el.noteContentInput ||
         document.activeElement === el.noteTitleInput;
@@ -2576,6 +2733,12 @@ async function buildNoteUpdatePatch(note, partialUpdates = {}) {
   const updatedColor = partialUpdates.color !== undefined ? partialUpdates.color : note.color;
   const updatedPinned =
     partialUpdates.is_pinned !== undefined ? partialUpdates.is_pinned : note.is_pinned;
+  const updatedImages =
+    partialUpdates.images !== undefined
+      ? partialUpdates.images
+      : Array.isArray(note.images)
+        ? note.images
+        : [];
 
   let storedContent = rawPlainContent;
   if (state.unlockedNotesPassphrases.has(note.id)) {
@@ -2589,6 +2752,7 @@ async function buildNoteUpdatePatch(note, partialUpdates = {}) {
   note.content = storedContent;
   note.color = updatedColor;
   note.is_pinned = updatedPinned;
+  note.images = updatedImages;
   note.updated_at = nowIso;
   note.updated_by_name = getDisplayName();
 
@@ -2598,6 +2762,7 @@ async function buildNoteUpdatePatch(note, partialUpdates = {}) {
       content: storedContent,
       color: updatedColor,
       is_pinned: updatedPinned,
+      images: updatedImages,
       updated_by: state.user.id,
       updated_by_name: getDisplayName(),
       updated_at: nowIso
@@ -3534,9 +3699,35 @@ function initWorkspaceHandlers() {
     }
   });
 
-  // Subtabs: Live Editor vs Line-by-Line Quick Copy
+  // Subtabs: Live Editor vs Line-by-Line Quick Copy vs Images
   el.subtabEdit.addEventListener('click', () => setEditorMode('edit'));
   el.subtabSnippets.addEventListener('click', () => setEditorMode('snippets'));
+  el.subtabImages?.addEventListener('click', () => setEditorMode('images'));
+
+  // Note Image Upload (Button, Empty Dropzone & Ctrl+V Paste)
+  el.btnUploadNoteImage?.addEventListener('click', () => el.noteImageFileInput?.click());
+  el.noteImagesEmpty?.addEventListener('click', () => el.noteImageFileInput?.click());
+  el.noteImageFileInput?.addEventListener('change', async (e) => {
+    await handleWorkspaceImageFiles(e.target.files);
+    el.noteImageFileInput.value = '';
+  });
+
+  window.addEventListener('paste', async (e) => {
+    if (!state.user || !state.activeNoteId) return;
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files = [];
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      e.preventDefault();
+      await handleWorkspaceImageFiles(files);
+    }
+  });
 
   // Copy & Rotate Invite Code shortcuts
   el.inviteCodeStrip.addEventListener('click', () => {

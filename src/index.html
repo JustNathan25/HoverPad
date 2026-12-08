@@ -505,7 +505,7 @@
             </div>
           </div>
 
-          <!-- Dual-Mode Switcher: Live Editor vs Line-by-Line Quick Copy -->
+          <!-- Mode Switcher: Live Editor | Line-by-Line Quick Copy | Images -->
           <div class="editor-subtabs">
             <div class="segmented-control">
               <button type="button" class="subtab active" id="subtab-edit">
@@ -516,12 +516,24 @@
                 <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
                 <span>Line-by-Line Quick Copy</span>
               </button>
+              <button type="button" class="subtab" id="subtab-images">
+                <span class="material-symbols-outlined" style="font-size:15px;">image</span>
+                <span>Images</span>
+                <span class="subtab-count-badge hidden" id="note-images-count">0</span>
+              </button>
             </div>
 
-            <button type="button" class="subtab-append-clip" id="btn-append-clipboard" title="Paste current clipboard onto a new line in this note (Global hotkey: Ctrl+Shift+V)">
-              <span class="material-symbols-outlined" style="font-size:15px;">add</span>
-              <span>Paste Line</span>
-            </button>
+            <div class="editor-subtab-actions">
+              <button type="button" class="subtab-append-clip" id="btn-upload-note-image" title="Upload image(s) to this note">
+                <span class="material-symbols-outlined" style="font-size:15px;">add_photo_alternate</span>
+                <span>Image</span>
+              </button>
+              <input type="file" id="note-image-file-input" accept="image/*" multiple class="hidden" />
+              <button type="button" class="subtab-append-clip" id="btn-append-clipboard" title="Paste current clipboard onto a new line in this note (Global hotkey: Ctrl+Shift+V)">
+                <span class="material-symbols-outlined" style="font-size:15px;">add</span>
+                <span>Paste Line</span>
+              </button>
+            </div>
           </div>
 
           <!-- Locked E2EE State Overlay (Shown when note is AES-256 encrypted and locked) -->
@@ -546,6 +558,15 @@
           <!-- Line-by-Line Quick Copy View (Apple macOS Bento Snippet Rows) -->
           <div id="note-snippets-view" class="note-snippets-view hidden">
             <!-- Populated dynamically from note lines -->
+          </div>
+
+          <!-- Note Images Gallery View -->
+          <div id="note-images-view" class="note-images-view hidden">
+            <div id="note-images-empty" class="note-images-empty">
+              <span class="material-symbols-outlined" style="font-size:28px;color:var(--accent-text);">add_photo_alternate</span>
+              <span>Click to upload images, or paste an image (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
+            </div>
+            <div id="note-images-grid" class="note-images-grid hidden"></div>
           </div>
         </div>
       </section>
@@ -934,6 +955,17 @@
           <button type="submit" class="btn-danger-solid" id="btn-confirm-delete-account">Permanently Delete</button>
         </div>
       </form>
+    </div>
+
+    <!-- 11. Image Lightbox Preview Modal -->
+    <div id="modal-image-lightbox" class="modal-card hidden" style="max-width:780px;padding:14px;">
+      <div class="modal-header" style="margin-bottom:10px;">
+        <h3 id="workspace-lightbox-title" style="font-size:13.5px;">Image Preview</h3>
+        <button class="modal-close" data-close-modal type="button">&times;</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;max-height:74vh;overflow:hidden;border-radius:10px;background:var(--bg-input);">
+        <img id="workspace-lightbox-img" src="" alt="Note image preview" style="max-width:100%;max-height:74vh;object-fit:contain;display:block;" />
+      </div>
     </div>
   </div>
 
