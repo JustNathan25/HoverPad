@@ -5,10 +5,13 @@
 
 const floatState = {
   noteId: null,
+  projectId: null,
+  uploadAuth: null,
   title: '',
   content: '',
   images: [], // [{ id, name, dataUrl, created_at }]
   videos: [], // [{ id, file_name, public_url, size_bytes, expires_at }]
+  videoUploads: [], // [{ id, fileName, sizeBytes, loadedBytes, percent, status, errorMsg }]
   projectName: 'HoverPad',
   theme: 'light',
   tab: 'text', // 'text' | 'images' | 'videos'
@@ -30,7 +33,9 @@ const fel = {
   uploadIcon: document.getElementById('float-upload-icon'),
   uploadLabel: document.getElementById('float-upload-label'),
   fileInput: document.getElementById('float-image-file-input'),
+  videoFileInput: document.getElementById('float-video-file-input'),
   dropZone: document.getElementById('float-drop-zone'),
+  dropOverlay: document.getElementById('float-drop-overlay'),
   textarea: document.getElementById('float-content-textarea'),
   imagesPane: document.getElementById('float-images-pane'),
   imagesEmpty: document.getElementById('float-images-empty'),
@@ -97,16 +102,236 @@ function getActiveFloatVideos() {
   return (floatState.videos || []).filter((v) => v && Date.parse(v.expires_at) > now);
 }
 
+const FLOAT_MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const FLOAT_IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i;
+const FLOAT_VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|mkv|ogg|ogv|avi|wmv|3gp|mpeg|mpg)$/i;
+
+function isFloatImageFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return FLOAT_IMAGE_EXT_RE.test(file.name || '');
+}
+
+function isFloatVideoFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('video/')) return true;
+  return FLOAT_VIDEO_EXT_RE.test(file.name || '');
+}
+
+function guessFloatVideoMime(file) {
+  if (file?.type && file.type.startsWith('video/')) return file.type;
+  const name = (file?.name || '').toLowerCase();
+  if (name.endsWith('.webm')) return 'video/webm';
+  if (name.endsWith('.mov')) return 'video/quicktime';
+  if (name.endsWith('.ogg') || name.endsWith('.ogv')) return 'video/ogg';
+  if (name.endsWith('.mkv')) return 'video/x-matroska';
+  if (name.endsWith('.avi')) return 'video/x-msvideo';
+  if (name.endsWith('.m4v')) return 'video/x-m4v';
+  return 'video/mp4';
+}
+
+function formatFloatBytes(bytes) {
+  const b = Number(bytes || 0);
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function updateFloatUploadCardDom(up) {
+  if (!up || !fel.videosList) return;
+  const card = fel.videosList.querySelector(`[data-upload-id="${CSS.escape(up.id)}"]`);
+  if (!card) return;
+  card.classList.toggle('is-error', up.status === 'error');
+  const pctEl = card.querySelector('[data-upload-pct]');
+  const barEl = card.querySelector('[data-upload-bar]');
+  const statusEl = card.querySelector('[data-upload-status]');
+  if (pctEl) pctEl.textContent = up.status === 'error' ? 'Failed' : `${up.percent}%`;
+  if (barEl) barEl.style.width = `${Math.max(2, Math.min(100, up.percent || 0))}%`;
+  if (statusEl) {
+    statusEl.textContent =
+      up.status === 'error'
+        ? up.errorMsg || 'Upload failed'
+        : up.status === 'saving'
+        ? 'Finalizing...'
+        : `${formatFloatBytes(up.loadedBytes)} / ${formatFloatBytes(up.sizeBytes)}`;
+  }
+}
+
+function uploadFloatVideoWithProgress(storagePath, file, contentType, onProgress) {
+  const auth = floatState.uploadAuth;
+  if (!auth || !auth.accessToken || !auth.supabaseUrl) {
+    return Promise.reject(new Error('Open the main HoverPad window to refresh your session'));
+  }
+  const encodedPath = storagePath
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+  const uploadUrl = `${auth.supabaseUrl}/storage/v1/object/${auth.bucket || 'note-videos'}/${encodedPath}`;
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', uploadUrl, true);
+    xhr.setRequestHeader('Authorization', `Bearer ${auth.accessToken}`);
+    xhr.setRequestHeader('apikey', auth.supabaseKey);
+    xhr.setRequestHeader('Content-Type', contentType || 'video/mp4');
+    xhr.setRequestHeader('x-upsert', 'false');
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && typeof onProgress === 'function') {
+        const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+        onProgress(pct, ev.loaded, ev.total);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (typeof onProgress === 'function') onProgress(100, file.size, file.size);
+        resolve();
+      } else {
+        let msg = `Storage error (${xhr.status})`;
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}');
+          msg = parsed.message || parsed.error || msg;
+        } catch (_e) {}
+        reject(new Error(msg));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading video'));
+    xhr.send(file);
+  });
+}
+
+async function handleFloatVideoFiles(files) {
+  const videoFiles = Array.from(files || []).filter((f) => isFloatVideoFile(f));
+  if (videoFiles.length === 0) return;
+
+  setFloatTab('videos');
+  const tasks = [];
+
+  for (const file of videoFiles) {
+    const uploadId = `fvup_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    if (file.size > FLOAT_MAX_VIDEO_BYTES) {
+      showFloatToast(`${file.name} exceeds 50 MB limit`, false);
+      floatState.videoUploads.unshift({
+        id: uploadId,
+        fileName: file.name || 'video.mp4',
+        sizeBytes: file.size || 0,
+        loadedBytes: 0,
+        percent: 0,
+        status: 'error',
+        errorMsg: 'Exceeds 50 MB limit'
+      });
+      continue;
+    }
+    const item = {
+      id: uploadId,
+      fileName: file.name || 'video.mp4',
+      sizeBytes: file.size || 0,
+      loadedBytes: 0,
+      percent: 0,
+      status: 'uploading',
+      errorMsg: ''
+    };
+    floatState.videoUploads.unshift(item);
+    tasks.push({ file, item });
+  }
+
+  renderFloatVideos();
+
+  await Promise.all(
+    tasks.map(async ({ file, item }) => {
+      const safeName = (file.name || 'video.mp4').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `${floatState.projectId || 'shared'}/${floatState.noteId}/${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${safeName}`;
+      const mimeType = guessFloatVideoMime(file);
+
+      try {
+        await uploadFloatVideoWithProgress(storagePath, file, mimeType, (pct, loaded, total) => {
+          item.percent = pct;
+          item.loadedBytes = loaded;
+          item.sizeBytes = total || file.size || 0;
+          updateFloatUploadCardDom(item);
+        });
+
+        item.status = 'saving';
+        item.percent = 100;
+        updateFloatUploadCardDom(item);
+
+        const metaPayload = {
+          id: floatState.noteId,
+          uploadedVideoMeta: {
+            storagePath,
+            fileName: file.name || 'video.mp4',
+            mimeType,
+            sizeBytes: file.size || 0
+          }
+        };
+        if (window.hoverpadDesktop) {
+          await window.hoverpadDesktop.sendFloatingNoteEdit(metaPayload);
+        } else {
+          (window.parent?.opener || window.opener)?.postMessage({ type: 'note-pad:edit', payload: metaPayload }, '*');
+        }
+
+        floatState.videoUploads = floatState.videoUploads.filter((u) => u.id !== item.id);
+        renderFloatVideos();
+        showFloatToast('Video uploaded (auto-deletes in 5 min)');
+      } catch (err) {
+        item.status = 'error';
+        item.errorMsg = err?.message || 'Upload failed';
+        renderFloatVideos();
+        showFloatToast(`Upload failed: ${item.errorMsg}`, false);
+      }
+    })
+  );
+}
+
 function renderFloatVideos() {
   const active = getActiveFloatVideos();
+  const uploads = floatState.videoUploads || [];
   if (fel.videosCount) {
     fel.videosCount.textContent = String(active.length);
     fel.videosCount.classList.toggle('hidden', active.length === 0);
   }
   if (!fel.videosList || !fel.videosEmpty) return;
-  fel.videosEmpty.classList.toggle('hidden', active.length > 0);
-  fel.videosList.classList.toggle('hidden', active.length === 0);
+  const hasAny = active.length > 0 || uploads.length > 0;
+  fel.videosEmpty.classList.toggle('hidden', hasAny);
+  fel.videosList.classList.toggle('hidden', !hasAny);
   fel.videosList.innerHTML = '';
+
+  uploads.forEach((up) => {
+    const card = document.createElement('div');
+    card.className = `note-video-upload-card${up.status === 'error' ? ' is-error' : ''}`;
+    card.setAttribute('data-upload-id', up.id);
+    const statusText =
+      up.status === 'error'
+        ? up.errorMsg || 'Upload failed'
+        : up.status === 'saving'
+        ? 'Finalizing...'
+        : `${formatFloatBytes(up.loadedBytes)} / ${formatFloatBytes(up.sizeBytes)}`;
+    card.innerHTML = `
+      <div class="video-upload-header">
+        <div class="video-upload-title-wrap">
+          <span class="material-symbols-outlined" style="font-size:14px;color:${up.status === 'error' ? 'var(--danger)' : 'var(--accent-text)'};">${up.status === 'error' ? 'error' : 'cloud_upload'}</span>
+          <span class="video-upload-name" style="font-size:11px;">${escapeHtml(up.fileName)}</span>
+        </div>
+        <span class="video-upload-percent" data-upload-pct>${up.status === 'error' ? 'Failed' : `${up.percent}%`}</span>
+      </div>
+      <div class="video-upload-bar-track">
+        <div class="video-upload-bar-fill" data-upload-bar style="width:${Math.max(2, Math.min(100, up.percent || 0))}%;"></div>
+      </div>
+      <div class="video-upload-sub">
+        <span data-upload-status>${escapeHtml(statusText)}</span>
+        ${up.status === 'error' ? '<button type="button" class="sticky-upload-btn" data-float-dismiss style="padding:1px 6px;font-size:10px;">Dismiss</button>' : ''}
+      </div>
+    `;
+    const dismissBtn = card.querySelector('[data-float-dismiss]');
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        floatState.videoUploads = floatState.videoUploads.filter((u) => u.id !== up.id);
+        renderFloatVideos();
+      });
+    }
+    fel.videosList.appendChild(card);
+  });
 
   active.forEach((video) => {
     const remaining = Date.parse(video.expires_at) - Date.now();
@@ -274,7 +499,7 @@ function compressImageFile(file) {
 }
 
 async function handleFloatImageFiles(files) {
-  const imageFiles = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+  const imageFiles = Array.from(files || []).filter((f) => isFloatImageFile(f));
   if (imageFiles.length === 0) return;
 
   if (floatState.images.length + imageFiles.length > 12) {
@@ -333,6 +558,8 @@ function emitEditToMain(immediate = false) {
 function applyIncomingPayload(payload) {
   if (!payload) return;
   floatState.noteId = payload.id;
+  if (payload.projectId) floatState.projectId = payload.projectId;
+  if (payload.uploadAuth) floatState.uploadAuth = payload.uploadAuth;
   floatState.projectName = payload.projectName || 'HoverPad';
   if (payload.theme) applyFloatTheme(payload.theme);
   fel.projectName.textContent = floatState.projectName;
@@ -401,12 +628,7 @@ function applyIncomingPayload(payload) {
   fel.tabVideos?.addEventListener('click', () => setFloatTab('videos'));
 
   function triggerFloatVideoUpload() {
-    const reqPayload = { id: floatState.noteId, requestVideoUpload: true };
-    if (window.hoverpadDesktop) {
-      window.hoverpadDesktop.sendFloatingNoteEdit(reqPayload);
-    } else {
-      (window.parent?.opener || window.opener)?.postMessage({ type: 'note-pad:edit', payload: reqPayload }, '*');
-    }
+    fel.videoFileInput?.click();
   }
 
   fel.btnUploadImage.addEventListener('click', () => {
@@ -422,16 +644,58 @@ function applyIncomingPayload(payload) {
     await handleFloatImageFiles(e.target.files);
     fel.fileInput.value = '';
   });
+  fel.videoFileInput?.addEventListener('change', async (e) => {
+    await handleFloatVideoFiles(e.target.files);
+    fel.videoFileInput.value = '';
+  });
 
-  // Drag & Drop image support onto the sticky note
-  fel.dropZone.addEventListener('dragover', (e) => {
+  // Drag & Drop image + video support onto the sticky note
+  let floatDragDepth = 0;
+  function hasFloatDraggedFiles(e) {
+    const types = e.dataTransfer?.types;
+    return types && Array.from(types).includes('Files');
+  }
+  window.addEventListener('dragover', (e) => {
+    if (hasFloatDraggedFiles(e)) e.preventDefault();
+  });
+  window.addEventListener('drop', (e) => {
+    if (hasFloatDraggedFiles(e)) e.preventDefault();
+  });
+
+  fel.dropZone.addEventListener('dragenter', (e) => {
+    if (!hasFloatDraggedFiles(e)) return;
     e.preventDefault();
+    floatDragDepth += 1;
+    fel.dropOverlay?.classList.remove('hidden');
+  });
+  fel.dropZone.addEventListener('dragover', (e) => {
+    if (!hasFloatDraggedFiles(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  });
+  fel.dropZone.addEventListener('dragleave', (e) => {
+    if (!hasFloatDraggedFiles(e)) return;
+    floatDragDepth = Math.max(0, floatDragDepth - 1);
+    if (floatDragDepth === 0) {
+      fel.dropOverlay?.classList.add('hidden');
+    }
   });
   fel.dropZone.addEventListener('drop', async (e) => {
+    floatDragDepth = 0;
+    fel.dropOverlay?.classList.add('hidden');
+    const dropped = Array.from(e.dataTransfer?.files || []);
+    if (dropped.length === 0) return;
     e.preventDefault();
-    if (e.dataTransfer?.files?.length) {
-      await handleFloatImageFiles(e.dataTransfer.files);
+    e.stopPropagation();
+
+    const imgs = dropped.filter((f) => isFloatImageFile(f));
+    const vids = dropped.filter((f) => isFloatVideoFile(f));
+    if (imgs.length === 0 && vids.length === 0) {
+      showFloatToast('Drop image or video files', false);
+      return;
     }
+    if (imgs.length > 0) await handleFloatImageFiles(imgs);
+    if (vids.length > 0) await handleFloatVideoFiles(vids);
   });
 
   // Paste image directly with Ctrl+V anywhere in the sticky note

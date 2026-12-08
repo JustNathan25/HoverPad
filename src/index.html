@@ -538,7 +538,7 @@
                 <span class="material-symbols-outlined" style="font-size:15px;">video_call</span>
                 <span>Video</span>
               </button>
-              <input type="file" id="note-video-file-input" accept="video/mp4,video/webm,video/quicktime,video/ogg,video/*" class="hidden" />
+              <input type="file" id="note-video-file-input" accept="video/*,.mp4,.webm,.mov,.m4v,.mkv,.ogg,.ogv,.avi,.wmv,.3gp" multiple class="hidden" />
               <button type="button" class="subtab-append-clip" id="btn-append-clipboard" title="Paste current clipboard onto a new line in this note (Global hotkey: Ctrl+Shift+V)">
                 <span class="material-symbols-outlined" style="font-size:15px;">add</span>
                 <span>Paste Line</span>
@@ -574,7 +574,7 @@
           <div id="note-images-view" class="note-images-view hidden">
             <div id="note-images-empty" class="note-images-empty">
               <span class="material-symbols-outlined" style="font-size:28px;color:var(--accent-text);">add_photo_alternate</span>
-              <span>Click to upload images, or paste an image (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
+              <span>Click or drag &amp; drop images here, or paste (<kbd class="inline-kbd">Ctrl+V</kbd>)</span>
             </div>
             <div id="note-images-grid" class="note-images-grid hidden"></div>
           </div>
@@ -587,9 +587,16 @@
             </div>
             <div id="note-videos-empty" class="note-images-empty">
               <span class="material-symbols-outlined" style="font-size:28px;color:var(--accent-text);">video_call</span>
-              <span>Click to upload a video (MP4, WebM, MOV • max 50 MB • auto-deletes in 5 min)</span>
+              <span>Click or drag &amp; drop videos here (MP4, WebM, MOV, MKV • max 50 MB • auto-deletes in 5 min)</span>
             </div>
             <div id="note-videos-list" class="note-videos-list hidden"></div>
+          </div>
+
+          <!-- Drag & Drop Overlay for Images & Videos -->
+          <div id="editor-drop-overlay" class="media-drop-overlay hidden">
+            <span class="material-symbols-outlined">cloud_upload</span>
+            <div class="media-drop-overlay-title">Drop images or videos to attach</div>
+            <div class="media-drop-overlay-sub">Images compress automatically • Videos show live upload progress &amp; auto-delete after 5 min</div>
           </div>
         </div>
       </section>

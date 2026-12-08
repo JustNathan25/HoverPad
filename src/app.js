@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.8.3';
+const APP_CURRENT_VERSION = '2.8.4';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -55,6 +55,8 @@ const state = {
   unlockedNotesPlaintext: new Map(), // noteId -> decrypted plaintext in memory
   unlockedNotesPassphrases: new Map(), // noteId -> passphrase in memory for live re-encryption
   noteVideosByNoteId: new Map(), // noteId -> video[] (5-minute ephemeral videos)
+  videoUploadsByNoteId: new Map(), // noteId -> [{ id, fileName, sizeBytes, loadedBytes, percent, status, errorMsg }]
+  accessToken: '',
   currentVisibleSnippets: [],
   clipboardClearTimeout: null,
   realtimeChannel: null,
@@ -192,6 +194,7 @@ const el = {
   noteVideosEmpty: document.getElementById('note-videos-empty'),
   noteVideosList: document.getElementById('note-videos-list'),
   noteVideosCount: document.getElementById('note-videos-count'),
+  editorDropOverlay: document.getElementById('editor-drop-overlay'),
   subtabEdit: document.getElementById('subtab-edit'),
   subtabSnippets: document.getElementById('subtab-snippets'),
   subtabImages: document.getElementById('subtab-images'),
@@ -468,13 +471,22 @@ function buildFloatingNotePayload(note) {
   const plain = getEffectiveNotePlaintext(note);
   return {
     id: note.id,
+    projectId: note.project_id,
     title: note.title || 'Untitled Note',
     content: plain !== null ? plain : '🔒 Unlock this encrypted note in HoverPad workspace first.',
     projectName: proj ? proj.name : 'Workspace',
     theme: state.theme,
     maskSecrets: state.maskSecrets,
     images: Array.isArray(note.images) ? note.images : [],
-    videos: getActiveVideosForNote(note.id)
+    videos: getActiveVideosForNote(note.id),
+    uploadAuth: state.accessToken
+      ? {
+          supabaseUrl: SUPABASE_URL,
+          supabaseKey: SUPABASE_PUBLISHABLE_KEY,
+          accessToken: state.accessToken,
+          bucket: NOTE_VIDEOS_BUCKET
+        }
+      : null
   };
 }
 
@@ -794,13 +806,40 @@ function compressWorkspaceImageFile(file) {
   });
 }
 
+const IMAGE_FILE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i;
+const VIDEO_FILE_EXT_RE = /\.(mp4|webm|mov|m4v|mkv|ogg|ogv|avi|wmv|3gp|mpeg|mpg)$/i;
+
+function isImageFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return IMAGE_FILE_EXT_RE.test(file.name || '');
+}
+
+function isVideoFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('video/')) return true;
+  return VIDEO_FILE_EXT_RE.test(file.name || '');
+}
+
+function guessVideoMimeType(file) {
+  if (file?.type && file.type.startsWith('video/')) return file.type;
+  const name = (file?.name || '').toLowerCase();
+  if (name.endsWith('.webm')) return 'video/webm';
+  if (name.endsWith('.mov')) return 'video/quicktime';
+  if (name.endsWith('.ogg') || name.endsWith('.ogv')) return 'video/ogg';
+  if (name.endsWith('.mkv')) return 'video/x-matroska';
+  if (name.endsWith('.avi')) return 'video/x-msvideo';
+  if (name.endsWith('.m4v')) return 'video/x-m4v';
+  return 'video/mp4';
+}
+
 async function handleWorkspaceImageFiles(files) {
   const note = state.notes.find((n) => n.id === state.activeNoteId);
   if (!note) {
     showToast('Select or create a note first', false);
     return;
   }
-  const imageFiles = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+  const imageFiles = Array.from(files || []).filter((f) => isImageFile(f));
   if (imageFiles.length === 0) return;
 
   const currentImages = getNoteImages(note);
@@ -967,80 +1006,274 @@ async function downloadNoteVideo(video) {
   }
 }
 
+function getActiveVideoUploadsForNote(noteId) {
+  return state.videoUploadsByNoteId.get(noteId) || [];
+}
+
+function updateVideoUploadCardDom(uploadItem) {
+  if (!uploadItem || !el.noteVideosList) return;
+  const card = el.noteVideosList.querySelector(`[data-upload-id="${CSS.escape(uploadItem.id)}"]`);
+  if (!card) return;
+  card.classList.toggle('is-error', uploadItem.status === 'error');
+  const pctEl = card.querySelector('[data-upload-pct]');
+  const barEl = card.querySelector('[data-upload-bar]');
+  const statusEl = card.querySelector('[data-upload-status]');
+  if (pctEl) {
+    pctEl.textContent = uploadItem.status === 'error' ? 'Failed' : `${uploadItem.percent}%`;
+  }
+  if (barEl) {
+    barEl.style.width = `${Math.max(2, Math.min(100, uploadItem.percent || 0))}%`;
+  }
+  if (statusEl) {
+    if (uploadItem.status === 'error') {
+      statusEl.textContent = uploadItem.errorMsg || 'Upload failed';
+    } else if (uploadItem.status === 'saving') {
+      statusEl.textContent = 'Finalizing video...';
+    } else {
+      statusEl.textContent = `${formatBytesShort(uploadItem.loadedBytes)} / ${formatBytesShort(uploadItem.sizeBytes)}`;
+    }
+  }
+}
+
+async function uploadVideoToStorageWithProgress(storagePath, file, contentType, onProgress) {
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const accessToken = sessionData?.session?.access_token || state.accessToken;
+  if (!accessToken) {
+    throw new Error('Please sign in again before uploading videos.');
+  }
+  state.accessToken = accessToken;
+
+  const encodedPath = storagePath
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+  const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${NOTE_VIDEOS_BUCKET}/${encodedPath}`;
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', uploadUrl, true);
+    xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+    xhr.setRequestHeader('apikey', SUPABASE_PUBLISHABLE_KEY);
+    xhr.setRequestHeader('Content-Type', contentType || 'video/mp4');
+    xhr.setRequestHeader('x-upsert', 'false');
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && typeof onProgress === 'function') {
+        const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+        onProgress(pct, ev.loaded, ev.total);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (typeof onProgress === 'function') onProgress(100, file.size, file.size);
+        resolve();
+      } else {
+        let msg = `Storage error (${xhr.status})`;
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}');
+          msg = parsed.message || parsed.error || msg;
+        } catch (_e) {}
+        reject(new Error(msg));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Network error while uploading video'));
+    xhr.onabort = () => reject(new Error('Video upload cancelled'));
+    xhr.send(file);
+  });
+}
+
+async function registerUploadedNoteVideo(note, meta) {
+  const { data: pub } = supabaseClient.storage.from(NOTE_VIDEOS_BUCKET).getPublicUrl(meta.storagePath);
+  const expiresAt = new Date(Date.now() + VIDEO_TTL_MS).toISOString();
+
+  const { data: inserted, error: dbErr } = await supabaseClient
+    .from('note_videos')
+    .insert({
+      note_id: note.id,
+      project_id: note.project_id,
+      storage_path: meta.storagePath,
+      file_name: meta.fileName || 'video.mp4',
+      mime_type: meta.mimeType || 'video/mp4',
+      size_bytes: meta.sizeBytes || 0,
+      public_url: pub.publicUrl,
+      uploaded_by: state.user?.id || null,
+      expires_at: expiresAt
+    })
+    .select('*')
+    .single();
+  if (dbErr) throw dbErr;
+
+  const arr = state.noteVideosByNoteId.get(note.id) || [];
+  if (!arr.some((v) => v.id === inserted.id)) {
+    arr.unshift(inserted);
+    state.noteVideosByNoteId.set(note.id, arr);
+  }
+  if (state.activeNoteId === note.id) {
+    setEditorMode('videos');
+    renderNoteVideosView(note);
+  }
+  syncFloatingNoteWindowIfOpen(note);
+  return inserted;
+}
+
 async function handleWorkspaceVideoFiles(files, targetNoteId = null) {
   const note = state.notes.find((n) => n.id === (targetNoteId || state.activeNoteId));
   if (!note || !state.user) {
     showToast('Select or create a note first', false);
     return;
   }
-  const videoFiles = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith('video/'));
+  const videoFiles = Array.from(files || []).filter((f) => isVideoFile(f));
   if (videoFiles.length === 0) {
-    showToast('Please select a valid video file (MP4, WebM, MOV)', false);
+    showToast('Please select a valid video file (MP4, WebM, MOV, MKV)', false);
     return;
   }
 
+  if (state.activeNoteId === note.id) {
+    setEditorMode('videos');
+  }
+
+  const uploads = state.videoUploadsByNoteId.get(note.id) || [];
+  const tasks = [];
+
   for (const file of videoFiles) {
+    const uploadId = `vup_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     if (file.size > MAX_VIDEO_BYTES) {
       showToast(`${file.name} exceeds the 50 MB limit`, false);
+      uploads.unshift({
+        id: uploadId,
+        fileName: file.name || 'video.mp4',
+        sizeBytes: file.size || 0,
+        loadedBytes: 0,
+        percent: 0,
+        status: 'error',
+        errorMsg: 'File exceeds the 50 MB maximum limit'
+      });
       continue;
     }
-    const safeName = (file.name || 'video.mp4').replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storagePath = `${note.project_id}/${note.id}/${Date.now()}_${safeName}`;
 
-    showToast(`Uploading ${file.name}...`);
-    try {
-      const { error: uploadErr } = await supabaseClient.storage
-        .from(NOTE_VIDEOS_BUCKET)
-        .upload(storagePath, file, {
-          contentType: file.type || 'video/mp4',
-          upsert: false
-        });
-      if (uploadErr) throw uploadErr;
-
-      const { data: pub } = supabaseClient.storage.from(NOTE_VIDEOS_BUCKET).getPublicUrl(storagePath);
-      const expiresAt = new Date(Date.now() + VIDEO_TTL_MS).toISOString();
-
-      const { data: inserted, error: dbErr } = await supabaseClient
-        .from('note_videos')
-        .insert({
-          note_id: note.id,
-          project_id: note.project_id,
-          storage_path: storagePath,
-          file_name: file.name || 'video.mp4',
-          mime_type: file.type || 'video/mp4',
-          size_bytes: file.size || 0,
-          public_url: pub.publicUrl,
-          uploaded_by: state.user.id,
-          expires_at: expiresAt
-        })
-        .select('*')
-        .single();
-      if (dbErr) throw dbErr;
-
-      const arr = state.noteVideosByNoteId.get(note.id) || [];
-      arr.unshift(inserted);
-      state.noteVideosByNoteId.set(note.id, arr);
-
-      if (state.activeNoteId === note.id) {
-        setEditorMode('videos');
-        renderNoteVideosView(note);
-      }
-      syncFloatingNoteWindowIfOpen(note);
-      showToast('Video uploaded (auto-deletes in 5 min)');
-    } catch (err) {
-      showToast(`Video upload failed: ${err.message}`, false);
-    }
+    const uploadItem = {
+      id: uploadId,
+      fileName: file.name || 'video.mp4',
+      sizeBytes: file.size || 0,
+      loadedBytes: 0,
+      percent: 0,
+      status: 'uploading',
+      errorMsg: ''
+    };
+    uploads.unshift(uploadItem);
+    tasks.push({ file, uploadItem });
   }
+
+  state.videoUploadsByNoteId.set(note.id, uploads);
+  if (state.activeNoteId === note.id) {
+    renderNoteVideosView(note);
+  }
+
+  await Promise.all(
+    tasks.map(async ({ file, uploadItem }) => {
+      const safeName = (file.name || 'video.mp4').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `${note.project_id}/${note.id}/${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${safeName}`;
+      const mimeType = guessVideoMimeType(file);
+
+      try {
+        await uploadVideoToStorageWithProgress(storagePath, file, mimeType, (pct, loaded, total) => {
+          uploadItem.percent = pct;
+          uploadItem.loadedBytes = loaded;
+          uploadItem.sizeBytes = total || file.size || 0;
+          if (state.activeNoteId === note.id) {
+            updateVideoUploadCardDom(uploadItem);
+          }
+        });
+
+        uploadItem.status = 'saving';
+        uploadItem.percent = 100;
+        if (state.activeNoteId === note.id) {
+          updateVideoUploadCardDom(uploadItem);
+        }
+
+        await registerUploadedNoteVideo(note, {
+          storagePath,
+          fileName: file.name || 'video.mp4',
+          mimeType,
+          sizeBytes: file.size || 0
+        });
+
+        // Remove completed upload card
+        const cur = state.videoUploadsByNoteId.get(note.id) || [];
+        state.videoUploadsByNoteId.set(
+          note.id,
+          cur.filter((u) => u.id !== uploadItem.id)
+        );
+        if (state.activeNoteId === note.id) {
+          renderNoteVideosView(note);
+        }
+        showToast(`${file.name || 'Video'} uploaded (auto-deletes in 5 min)`);
+      } catch (err) {
+        uploadItem.status = 'error';
+        uploadItem.errorMsg = err?.message || 'Upload failed';
+        if (state.activeNoteId === note.id) {
+          renderNoteVideosView(note);
+        }
+        showToast(`Video upload failed: ${uploadItem.errorMsg}`, false);
+      }
+    })
+  );
 }
 
 function renderNoteVideosView(note) {
   updateNoteVideosCountBadge(note);
   if (!el.noteVideosList || !el.noteVideosEmpty) return;
+  const uploads = note ? getActiveVideoUploadsForNote(note.id) : [];
   const list = note ? getActiveVideosForNote(note.id) : [];
-  el.noteVideosEmpty.classList.toggle('hidden', list.length > 0);
-  el.noteVideosList.classList.toggle('hidden', list.length === 0);
+  const hasAny = uploads.length > 0 || list.length > 0;
+  el.noteVideosEmpty.classList.toggle('hidden', hasAny);
+  el.noteVideosList.classList.toggle('hidden', !hasAny);
   el.noteVideosList.innerHTML = '';
 
+  // 1. Render per-video upload progress cards first
+  uploads.forEach((up) => {
+    const card = document.createElement('div');
+    card.className = `note-video-upload-card${up.status === 'error' ? ' is-error' : ''}`;
+    card.setAttribute('data-upload-id', up.id);
+    const statusText =
+      up.status === 'error'
+        ? up.errorMsg || 'Upload failed'
+        : up.status === 'saving'
+        ? 'Finalizing video...'
+        : `${formatBytesShort(up.loadedBytes)} / ${formatBytesShort(up.sizeBytes)}`;
+    card.innerHTML = `
+      <div class="video-upload-header">
+        <div class="video-upload-title-wrap">
+          <span class="material-symbols-outlined" style="font-size:16px;color:${up.status === 'error' ? 'var(--danger)' : 'var(--accent-text)'};">${up.status === 'error' ? 'error' : 'cloud_upload'}</span>
+          <span class="video-upload-name" title="${escapeHtml(up.fileName)}">${escapeHtml(up.fileName)}</span>
+        </div>
+        <span class="video-upload-percent" data-upload-pct>${up.status === 'error' ? 'Failed' : `${up.percent}%`}</span>
+      </div>
+      <div class="video-upload-bar-track">
+        <div class="video-upload-bar-fill" data-upload-bar style="width:${Math.max(2, Math.min(100, up.percent || 0))}%;"></div>
+      </div>
+      <div class="video-upload-sub">
+        <span data-upload-status>${escapeHtml(statusText)}</span>
+        ${up.status === 'error' ? '<button type="button" class="btn-secondary btn-sm" data-dismiss-upload style="padding:2px 8px;font-size:10px;">Dismiss</button>' : '<span>Uploading to note...</span>'}
+      </div>
+    `;
+    const dismissBtn = card.querySelector('[data-dismiss-upload]');
+    if (dismissBtn && note) {
+      dismissBtn.addEventListener('click', () => {
+        const cur = state.videoUploadsByNoteId.get(note.id) || [];
+        state.videoUploadsByNoteId.set(
+          note.id,
+          cur.filter((u) => u.id !== up.id)
+        );
+        renderNoteVideosView(note);
+      });
+    }
+    el.noteVideosList.appendChild(card);
+  });
+
+  // 2. Render uploaded playable videos below
   list.forEach((video) => {
     const remainingMs = Date.parse(video.expires_at) - Date.now();
     const card = document.createElement('div');
@@ -1244,6 +1477,15 @@ function initWindowControls() {
         const list = state.noteVideosByNoteId.get(editPayload.id) || [];
         const target = list.find((v) => v.id === editPayload.deleteVideoId);
         if (target) deleteNoteVideo(target);
+        return;
+      }
+      if (editPayload.uploadedVideoMeta) {
+        const targetNote = state.notes.find((n) => n.id === editPayload.id);
+        if (targetNote) {
+          registerUploadedNoteVideo(targetNote, editPayload.uploadedVideoMeta).catch((err) => {
+            showToast(`Video save failed: ${err.message}`, false);
+          });
+        }
         return;
       }
       if (editPayload.requestVideoUpload) {
@@ -1901,6 +2143,7 @@ function initAuthHandlers() {
   });
 
   supabaseClient.auth.onAuthStateChange((event, session) => {
+    state.accessToken = session?.access_token || '';
     if (event === 'PASSWORD_RECOVERY') {
       if (session?.user) enforceProtectedRoute(session);
       if (el.modalResetPassword) {
@@ -4070,6 +4313,73 @@ function initWorkspaceHandlers() {
     el.noteImageFileInput.value = '';
   });
 
+  // Drag & Drop Images or Videos anywhere onto the active note editor
+  let editorDragDepth = 0;
+  function hasDraggedFiles(e) {
+    const types = e.dataTransfer?.types;
+    return types && Array.from(types).includes('Files');
+  }
+
+  window.addEventListener('dragover', (e) => {
+    if (hasDraggedFiles(e)) e.preventDefault();
+  });
+  window.addEventListener('drop', (e) => {
+    if (hasDraggedFiles(e)) e.preventDefault();
+  });
+
+  if (el.editorActiveContainer) {
+    el.editorActiveContainer.addEventListener('dragenter', (e) => {
+      if (!state.user || !state.activeNoteId || !hasDraggedFiles(e)) return;
+      e.preventDefault();
+      editorDragDepth += 1;
+      el.editorDropOverlay?.classList.remove('hidden');
+      el.noteImagesEmpty?.classList.add('is-dragover');
+      el.noteVideosEmpty?.classList.add('is-dragover');
+    });
+
+    el.editorActiveContainer.addEventListener('dragover', (e) => {
+      if (!state.user || !state.activeNoteId || !hasDraggedFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+
+    el.editorActiveContainer.addEventListener('dragleave', (e) => {
+      if (!hasDraggedFiles(e)) return;
+      editorDragDepth = Math.max(0, editorDragDepth - 1);
+      if (editorDragDepth === 0) {
+        el.editorDropOverlay?.classList.add('hidden');
+        el.noteImagesEmpty?.classList.remove('is-dragover');
+        el.noteVideosEmpty?.classList.remove('is-dragover');
+      }
+    });
+
+    el.editorActiveContainer.addEventListener('drop', async (e) => {
+      editorDragDepth = 0;
+      el.editorDropOverlay?.classList.add('hidden');
+      el.noteImagesEmpty?.classList.remove('is-dragover');
+      el.noteVideosEmpty?.classList.remove('is-dragover');
+      if (!state.user || !state.activeNoteId) return;
+      const dropped = Array.from(e.dataTransfer?.files || []);
+      if (dropped.length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const droppedImages = dropped.filter((f) => isImageFile(f));
+      const droppedVideos = dropped.filter((f) => isVideoFile(f));
+
+      if (droppedImages.length === 0 && droppedVideos.length === 0) {
+        showToast('Drop image or video files (PNG, JPG, WebP, MP4, WebM, MOV, MKV)', false);
+        return;
+      }
+      if (droppedImages.length > 0) {
+        await handleWorkspaceImageFiles(droppedImages);
+      }
+      if (droppedVideos.length > 0) {
+        await handleWorkspaceVideoFiles(droppedVideos);
+      }
+    });
+  }
+
   window.addEventListener('paste', async (e) => {
     if (!state.user || !state.activeNoteId) return;
     const items = e.clipboardData?.items;
@@ -4389,8 +4699,10 @@ function escapeHtml(str) {
 
   const { data } = await supabaseClient.auth.getSession();
   if (data?.session) {
+    state.accessToken = data.session.access_token || '';
     enforceProtectedRoute(data.session);
   } else {
+    state.accessToken = '';
     enforceProtectedRoute(null);
   }
 })();

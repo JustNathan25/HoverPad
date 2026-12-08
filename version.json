@@ -1,13 +1,12 @@
 {
-  "version": "2.8.3",
-  "releaseDate": "2026-12-09T03:55:00+08:00",
-  "title": "HoverPad v2.8.3 — Sticky Note Redesign, Image & 5-Min Video Uploads, Notification Fix",
+  "version": "2.8.4",
+  "releaseDate": "2026-12-09T04:48:00+08:00",
+  "title": "HoverPad v2.8.4 — Video Upload Fix, Per-Video Progress Bars & Drag-and-Drop Media",
   "mandatory": false,
   "notes": [
-    "Redesigned Pinned Floating Notes into a clean Sticky Note with Text, Images, and Videos tabs.",
-    "Added Image Upload (with Ctrl+V paste & lightbox) synced across workspace and pinned sticky notes.",
-    "Added temporary Video Upload & Download with automatic 5-minute expiration & cleanup.",
-    "Fixed Notification Center dropdown stacking so it always floats cleanly above all panes."
+    "Fixed video uploads for all Windows video formats (MP4, WebM, MOV, MKV, M4V, AVI) and floating sticky notes.",
+    "Added live per-video upload progress bars with percentage and MB progress counters.",
+    "Added full drag-and-drop support for both images and videos across the workspace and pinned sticky notes."
   ],
   "files": [
     "assets/icon.ico",
