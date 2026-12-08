@@ -240,6 +240,11 @@ const el = {
   toggleSettingAutoupdate: document.getElementById('toggle-setting-autoupdate'),
   btnSettingsCheckUpdates: document.getElementById('btn-settings-check-updates'),
   settingsVersionSubtitle: document.getElementById('settings-version-subtitle'),
+  settingsUpdateReadyRow: document.getElementById('settings-update-ready-row'),
+  settingsUpdateReadyTitle: document.getElementById('settings-update-ready-title'),
+  settingsUpdateReadyDesc: document.getElementById('settings-update-ready-desc'),
+  btnSettingsApplyUpdate: document.getElementById('btn-settings-apply-update'),
+  btnSettingsApplyLabel: document.getElementById('btn-settings-apply-label'),
   toggleSettingMaskSecrets: document.getElementById('toggle-setting-mask-secrets'),
   toggleSettingAutoclearClip: document.getElementById('toggle-setting-autoclear-clip'),
   toggleSettingCloseTray: document.getElementById('toggle-setting-close-tray'),
@@ -3543,26 +3548,54 @@ function renderNotificationCenter() {
 }
 
 function syncTopbarUpdatePill() {
-  if (!el.btnTopbarUpdatePill) return;
   const m = state.pendingUpdateManifest;
-  if (!m) {
-    el.btnTopbarUpdatePill.classList.add('hidden');
-    el.btnTopbarUpdatePill.disabled = false;
-    return;
+  if (el.btnTopbarUpdatePill) {
+    if (!m) {
+      el.btnTopbarUpdatePill.classList.add('hidden');
+      el.btnTopbarUpdatePill.disabled = false;
+    } else {
+      el.btnTopbarUpdatePill.classList.remove('hidden');
+      el.btnTopbarUpdatePill.title = state.updateReadyToReload
+        ? `HoverPad v${m.version} is downloaded — click to restart & update`
+        : `HoverPad v${m.version} is available — click to download & restart`;
+      if (el.topbarUpdatePillLabel) {
+        el.topbarUpdatePillLabel.textContent = 'New Update';
+      }
+    }
   }
-  el.btnTopbarUpdatePill.classList.remove('hidden');
-  el.btnTopbarUpdatePill.title = state.updateReadyToReload
-    ? `HoverPad v${m.version} is downloaded — click to restart & update`
-    : `HoverPad v${m.version} is available — click to download & restart`;
-  if (el.topbarUpdatePillLabel) {
-    el.topbarUpdatePillLabel.textContent = 'New Update';
+
+  if (el.settingsUpdateReadyRow) {
+    if (!m) {
+      el.settingsUpdateReadyRow.classList.add('hidden');
+      if (el.btnSettingsApplyUpdate) el.btnSettingsApplyUpdate.disabled = false;
+    } else {
+      el.settingsUpdateReadyRow.classList.remove('hidden');
+      if (el.settingsUpdateReadyTitle) {
+        el.settingsUpdateReadyTitle.textContent = state.updateReadyToReload
+          ? `v${m.version} Ready to Install`
+          : `Update Found: v${m.version}`;
+      }
+      if (el.settingsUpdateReadyDesc) {
+        el.settingsUpdateReadyDesc.textContent =
+          m.title || 'Click Update Now to apply and relaunch HoverPad.';
+      }
+      if (el.btnSettingsApplyLabel) {
+        el.btnSettingsApplyLabel.textContent = state.updateReadyToReload
+          ? 'Restart & Update'
+          : 'Update Now';
+      }
+    }
   }
 }
 
 async function applyPendingUpdateAndReload() {
   if (el.btnTopbarUpdatePill) el.btnTopbarUpdatePill.disabled = true;
+  if (el.btnSettingsApplyUpdate) el.btnSettingsApplyUpdate.disabled = true;
   if (el.topbarUpdatePillLabel) {
     el.topbarUpdatePillLabel.textContent = state.updateReadyToReload ? 'Restarting...' : 'Updating...';
+  }
+  if (el.btnSettingsApplyLabel) {
+    el.btnSettingsApplyLabel.textContent = state.updateReadyToReload ? 'Restarting...' : 'Updating...';
   }
   await flushPendingNoteSaveImmediate();
   if (window.hoverpadDesktop) {
@@ -3571,6 +3604,7 @@ async function applyPendingUpdateAndReload() {
       if (el.btnNotifApplyLabel) el.btnNotifApplyLabel.textContent = 'Downloading update...';
       await window.hoverpadDesktop.applyUpdateNow();
       if (el.topbarUpdatePillLabel) el.topbarUpdatePillLabel.textContent = 'Restarting...';
+      if (el.btnSettingsApplyLabel) el.btnSettingsApplyLabel.textContent = 'Restarting...';
     }
     state.pendingUpdateManifest = null;
     state.updateReadyToReload = false;
@@ -3747,8 +3781,9 @@ function initNotificationCenterAndUpdater() {
     setAutoUpdatePreference(e.target.checked);
   });
 
-  // Apply & Reload Update Button (Notification Center)
+  // Apply & Reload Update Button (Notification Center & Settings)
   el.btnNotifApplyUpdate?.addEventListener('click', applyPendingUpdateAndReload);
+  el.btnSettingsApplyUpdate?.addEventListener('click', applyPendingUpdateAndReload);
 
   // If running in Browser / Edge App mode, check GitHub for updates 3s after launch and every 5 minutes
   if (!window.hoverpadDesktop) {
