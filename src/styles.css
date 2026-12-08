@@ -413,24 +413,25 @@ body.pinned-border {
 /* ===================================================================== */
 /* SETTINGS DASHBOARD MODAL                                              */
 /* ===================================================================== */
-.settings-dashboard-modal {
-  max-width: 640px;
+.modal-card.settings-dashboard-modal {
+  width: min(680px, calc(100vw - 32px));
+  max-width: 680px;
   padding: 0;
   overflow: hidden;
 }
 
 .settings-dashboard {
   display: flex;
-  min-height: 360px;
-  max-height: calc(100vh - 36px);
+  min-height: 440px;
+  max-height: min(620px, calc(100vh - 40px));
 }
 
 .settings-nav {
-  width: 172px;
+  width: 184px;
   flex-shrink: 0;
   background: var(--bg-nav-rail);
   border-right: 1px solid var(--border-subtle);
-  padding: 16px 10px 12px;
+  padding: 18px 12px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -644,7 +645,18 @@ body.pinned-border {
 }
 
 .setting-info {
+  flex: 1;
   min-width: 0;
+}
+
+.setting-row > button,
+.setting-row > .segmented-control,
+.setting-row > .macos-switch,
+.setting-row > .btn-secondary,
+.setting-row > .btn-primary,
+.setting-row > .btn-danger-outline {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .setting-title {
@@ -3544,6 +3556,56 @@ input[type='range'].macos-slider::-webkit-slider-thumb:hover {
   .modal-card {
     padding: 16px;
     border-radius: 14px;
+  }
+
+  .modal-card.settings-dashboard-modal {
+    padding: 0;
+    width: calc(100vw - 20px);
+    max-width: 680px;
+  }
+
+  .settings-dashboard {
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100vh - 24px);
+  }
+
+  .settings-nav {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .settings-nav-heading {
+    display: none;
+  }
+
+  .settings-nav-top {
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .settings-nav-item {
+    width: auto;
+    white-space: nowrap;
+    padding: 6px 10px;
+  }
+
+  .settings-nav-footer {
+    padding-top: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+
+  .settings-logout-btn {
+    width: auto;
+    white-space: nowrap;
+    padding: 6px 10px;
   }
 
   .share-code-box {

@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.8.5';
+const APP_CURRENT_VERSION = '2.8.6';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -476,11 +476,11 @@ function buildFloatingNotePayload(note) {
     videos: getActiveVideosForNote(note.id),
     uploadAuth: state.accessToken
       ? {
-          supabaseUrl: SUPABASE_URL,
-          supabaseKey: SUPABASE_PUBLISHABLE_KEY,
-          accessToken: state.accessToken,
-          bucket: NOTE_VIDEOS_BUCKET
-        }
+        supabaseUrl: SUPABASE_URL,
+        supabaseKey: SUPABASE_PUBLISHABLE_KEY,
+        accessToken: state.accessToken,
+        bucket: NOTE_VIDEOS_BUCKET
+      }
       : null
   };
 }
@@ -986,10 +986,10 @@ async function loadProjectVideos(projectId) {
     if (expired.length > 0) {
       const paths = expired.map((v) => v.storage_path).filter(Boolean);
       if (paths.length > 0) {
-        supabaseClient.storage.from(NOTE_VIDEOS_BUCKET).remove(paths).catch(() => {});
+        supabaseClient.storage.from(NOTE_VIDEOS_BUCKET).remove(paths).catch(() => { });
       }
       const ids = expired.map((v) => v.id);
-      supabaseClient.from('note_videos').delete().in('id', ids).catch(() => {});
+      supabaseClient.from('note_videos').delete().in('id', ids).catch(() => { });
     }
 
     const activeNote = state.notes.find((n) => n.id === state.activeNoteId);
@@ -1092,7 +1092,7 @@ async function uploadVideoToStorageWithProgress(storagePath, file, contentType, 
         try {
           const parsed = JSON.parse(xhr.responseText || '{}');
           msg = parsed.message || parsed.error || msg;
-        } catch (_e) {}
+        } catch (_e) { }
         reject(new Error(msg));
       }
     };
@@ -1259,8 +1259,8 @@ function renderNoteVideosView(note) {
       up.status === 'error'
         ? up.errorMsg || 'Upload failed'
         : up.status === 'saving'
-        ? 'Finalizing video...'
-        : `${formatBytesShort(up.loadedBytes)} / ${formatBytesShort(up.sizeBytes)}`;
+          ? 'Finalizing video...'
+          : `${formatBytesShort(up.loadedBytes)} / ${formatBytesShort(up.sizeBytes)}`;
     card.innerHTML = `
       <div class="video-upload-header">
         <div class="video-upload-title-wrap">
@@ -1569,8 +1569,8 @@ function initWindowControls() {
         const queryParams =
           queryIdx !== -1
             ? new URLSearchParams(
-                urlStr.slice(queryIdx + 1, hashIdx !== -1 && hashIdx > queryIdx ? hashIdx : undefined)
-              )
+              urlStr.slice(queryIdx + 1, hashIdx !== -1 && hashIdx > queryIdx ? hashIdx : undefined)
+            )
             : null;
 
         const oauthError =
@@ -2491,12 +2491,12 @@ function renderMembersList() {
     const statusLabel = isCurrentUser
       ? 'You'
       : isMemberOwner
-      ? isOnline
-        ? 'Owner • Online'
-        : 'Owner'
-      : isOnline
-      ? 'Online'
-      : 'Offline';
+        ? isOnline
+          ? 'Owner • Online'
+          : 'Owner'
+        : isOnline
+          ? 'Online'
+          : 'Offline';
     const canRemove = (isProjectOwner && !isMemberOwner) || (!isProjectOwner && isCurrentUser);
 
     const row = document.createElement('div');
@@ -2510,13 +2510,12 @@ function renderMembersList() {
       </div>
       <div style="display:flex;align-items:center;gap:4px;">
         <span class="member-badge">${statusLabel}</span>
-        ${
-          canRemove
-            ? `<button type="button" class="member-remove-btn" data-remove-member="${m.id}" title="${isCurrentUser ? 'Leave Workspace' : 'Remove Collaborator'}">
+        ${canRemove
+        ? `<button type="button" class="member-remove-btn" data-remove-member="${m.id}" title="${isCurrentUser ? 'Leave Workspace' : 'Remove Collaborator'}">
                  <span class="material-symbols-outlined" style="font-size:14px;">person_remove</span>
                </button>`
-            : ''
-        }
+        : ''
+      }
       </div>
     `;
 
@@ -2959,13 +2958,12 @@ function renderSnippetsQuickCopy(content) {
         ${varBadgeHtml}
       </div>
       <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-        ${
-          !isChecklist && meta.isSecret && state.maskSecrets
-            ? `<button type="button" class="note-card-copy-btn" data-peek-secret="${idx}" title="${isRevealed ? 'Hide Secret' : 'Peek Secret'}">
+        ${!isChecklist && meta.isSecret && state.maskSecrets
+        ? `<button type="button" class="note-card-copy-btn" data-peek-secret="${idx}" title="${isRevealed ? 'Hide Secret' : 'Peek Secret'}">
                  <span class="material-symbols-outlined" style="font-size:12px;">${isRevealed ? 'visibility_off' : 'visibility'}</span>
                </button>`
-            : ''
-        }
+        : ''
+      }
         <button type="button" class="note-card-copy-btn">
           <span class="material-symbols-outlined" style="font-size:12px;">content_copy</span>
           <span>${vars.length > 0 ? 'Fill & Copy' : 'Copy'}</span>
