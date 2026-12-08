@@ -496,25 +496,21 @@
               type="text"
               id="note-title-input"
               class="note-title-input"
-              placeholder="Note Title..."
+              placeholder="Untitled Note"
             />
-            <div class="note-subtitle-meta">
-              <span id="note-lines-count">0 snippets</span>
-              <span>•</span>
-              <span>Click any line or press <kbd class="inline-kbd">Alt+1..9</kbd> to copy • Click <strong>Pin Note on Screen</strong> to float this note</span>
-            </div>
           </div>
 
-          <!-- Mode Switcher: Live Editor | Line-by-Line Quick Copy | Images -->
+          <!-- Clean Mode Switcher: Editor | Quick Copy | Media -->
           <div class="editor-subtabs">
             <div class="segmented-control">
               <button type="button" class="subtab active" id="subtab-edit">
                 <span class="material-symbols-outlined" style="font-size:15px;">edit</span>
-                <span>Live Editor</span>
+                <span>Editor</span>
               </button>
-              <button type="button" class="subtab" id="subtab-snippets">
+              <button type="button" class="subtab" id="subtab-snippets" title="Click any line or press Alt+1..9 to copy">
                 <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
-                <span>Line-by-Line Quick Copy</span>
+                <span>Quick Copy</span>
+                <span class="subtab-count-badge hidden" id="note-lines-count">0</span>
               </button>
               <button type="button" class="subtab" id="subtab-media">
                 <span class="material-symbols-outlined" style="font-size:15px;">perm_media</span>
@@ -524,14 +520,14 @@
             </div>
 
             <div class="editor-subtab-actions">
-              <button type="button" class="subtab-append-clip" id="btn-upload-note-media" title="Upload images or videos to this note (videos auto-delete after 5 minutes)">
-                <span class="material-symbols-outlined" style="font-size:15px;">add_photo_alternate</span>
-                <span>Media</span>
+              <button type="button" class="subtab-append-clip hidden" id="btn-upload-note-media" title="Upload images or videos (videos auto-delete after 5 minutes)">
+                <span class="material-symbols-outlined" style="font-size:15px;">upload</span>
+                <span>Upload</span>
               </button>
               <input type="file" id="note-media-file-input" accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.mkv,.ogg,.ogv,.avi,.wmv,.3gp" multiple class="hidden" />
-              <button type="button" class="subtab-append-clip" id="btn-append-clipboard" title="Paste current clipboard onto a new line in this note (Global hotkey: Ctrl+Shift+V)">
+              <button type="button" class="subtab-append-clip" id="btn-append-clipboard" title="Paste clipboard onto a new line (Ctrl+Shift+V)">
                 <span class="material-symbols-outlined" style="font-size:15px;">add</span>
-                <span>Paste Line</span>
+                <span>Paste</span>
               </button>
             </div>
           </div>
@@ -552,7 +548,7 @@
           <textarea
             id="note-content-input"
             class="note-content-textarea"
-            placeholder="Type or paste commands, URLs, secrets, or notes here... Each line becomes a one-click copyable row in Quick Copy & Floating Note mode."
+            placeholder="Write a note, paste snippets, or drop images &amp; videos..."
           ></textarea>
 
           <!-- Line-by-Line Quick Copy View (Apple macOS Bento Snippet Rows) -->

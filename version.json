@@ -1,12 +1,11 @@
 {
-  "version": "2.8.9",
-  "releaseDate": "2026-12-09T05:18:00+08:00",
-  "title": "HoverPad v2.8.9 — Connectivity Watchdog, Offline Auto-Retry & Realtime Wake Recovery",
+  "version": "2.9.0",
+  "releaseDate": "2026-12-09T05:22:00+08:00",
+  "title": "HoverPad v2.9.0 — Clean Minimal Note Editor Header",
   "mandatory": false,
   "notes": [
-    "Added 30-second connectivity watchdog to auto-flush offline queued edits and self-heal silently dropped Realtime sockets.",
-    "Refreshes JWT and Realtime auth token automatically on reconnect/wake before syncing notes, members, and videos.",
-    "Includes all v2.8.8 audit fixes, unified Media tab, per-video upload progress bars, and spacious Settings UI."
+    "Simplified note editor header by removing redundant subtitle instructions and duplicate Media button.",
+    "Shortened tabs to Editor | Quick Copy | Media with clean count badges and a single contextual Paste/Upload action."
   ],
   "files": [
     "assets/icon.ico",
