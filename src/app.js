@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.8.8';
+const APP_CURRENT_VERSION = '2.8.9';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -3035,14 +3035,28 @@ function clearRealtimeReconnectTimer() {
 async function reconnectRealtimeAndRefresh() {
   if (!state.user || !navigator.onLine) return;
   try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const freshToken = sessionData?.session?.access_token;
+    if (freshToken) {
+      state.accessToken = freshToken;
+      try {
+        supabaseClient.realtime.setAuth(freshToken);
+      } catch (_e) {}
+    }
+
     await flushOfflineSyncQueue();
     if (state.activeProjectId) {
       const chState = state.realtimeChannel?.state;
-      if (!state.realtimeChannel || (chState !== 'joined' && chState !== 'joining')) {
+      const socketOpen =
+        typeof supabaseClient.realtime?.isConnected === 'function'
+          ? supabaseClient.realtime.isConnected()
+          : true;
+      if (!state.realtimeChannel || !socketOpen || (chState !== 'joined' && chState !== 'joining')) {
         subscribeToProjectRealtime(state.activeProjectId);
       }
       await loadNotes(state.activeProjectId);
       await loadProjectMembers(state.activeProjectId);
+      await loadProjectVideos(state.activeProjectId);
     }
     const userChState = state.userChannel?.state;
     if (!state.userChannel || (userChState !== 'joined' && userChState !== 'joining')) {
@@ -3052,6 +3066,22 @@ async function reconnectRealtimeAndRefresh() {
     // Retry naturally on next online/reconnect cycle
   }
 }
+
+// Periodic 30s connectivity watchdog: flushes queued offline edits & heals silently dropped Realtime sockets
+setInterval(() => {
+  if (!state.user || !navigator.onLine) return;
+  flushOfflineSyncQueue();
+  if (state.activeProjectId) {
+    const chState = state.realtimeChannel?.state;
+    const socketOpen =
+      typeof supabaseClient.realtime?.isConnected === 'function'
+        ? supabaseClient.realtime.isConnected()
+        : true;
+    if (!state.realtimeChannel || !socketOpen || (chState !== 'joined' && chState !== 'joining')) {
+      subscribeToProjectRealtime(state.activeProjectId);
+    }
+  }
+}, 30000);
 
 function subscribeToProjectRealtime(projectId) {
   clearRealtimeReconnectTimer();

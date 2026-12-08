@@ -1,12 +1,12 @@
 {
-  "version": "2.8.8",
-  "releaseDate": "2026-12-09T05:15:00+08:00",
-  "title": "HoverPad v2.8.8 — Audit Bugfixes (Note Switching, Web Floating Note Sync & Reconnect Status)",
+  "version": "2.8.9",
+  "releaseDate": "2026-12-09T05:18:00+08:00",
+  "title": "HoverPad v2.8.9 — Connectivity Watchdog, Offline Auto-Retry & Realtime Wake Recovery",
   "mandatory": false,
   "notes": [
-    "Flushed pending edits before switching notes so rapid note switching never drops or crosses edits.",
-    "Unified Electron and Web floating sticky-note handlers so video upload/delete and background edits work identically on Web and Desktop.",
-    "Fixed Reconnecting status indicator and added cache-busting timestamps to OTA update requests."
+    "Added 30-second connectivity watchdog to auto-flush offline queued edits and self-heal silently dropped Realtime sockets.",
+    "Refreshes JWT and Realtime auth token automatically on reconnect/wake before syncing notes, members, and videos.",
+    "Includes all v2.8.8 audit fixes, unified Media tab, per-video upload progress bars, and spacious Settings UI."
   ],
   "files": [
     "assets/icon.ico",
