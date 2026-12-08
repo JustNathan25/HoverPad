@@ -99,7 +99,7 @@ function getLocalVersionManifest() {
   const bundledManifest = readJsonSafe(LOCAL_VERSION_FILE);
   if (bundledManifest) return bundledManifest;
   return {
-    version: app.getVersion() || '2.8.2',
+    version: app.getVersion() || '2.8.3',
     title: 'HoverPad Desktop',
     notes: []
   };

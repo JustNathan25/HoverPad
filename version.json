@@ -1,13 +1,13 @@
 {
-  "version": "2.8.2",
-  "releaseDate": "2026-12-03T05:23:00+08:00",
-  "title": "HoverPad v2.8.2 — Unified Logo, Responsive UI, Forgot Password & Seamless OTA Relaunch",
+  "version": "2.8.3",
+  "releaseDate": "2026-12-09T03:55:00+08:00",
+  "title": "HoverPad v2.8.3 — Sticky Note Redesign, Image & 5-Min Video Uploads, Notification Fix",
   "mandatory": false,
   "notes": [
-    "New unified floating-notepad HoverPad logo across app, tray, website, and Windows installer.",
-    "Silent background OTA updates with the New Update pill that cleanly relaunches the desktop app.",
-    "Fixed Notification Center dropdown visibility and Personal Notes responsive layout.",
-    "Added Forgot Password recovery, self-serve Delete Account, Check for Updates in Settings, Global Summon (Ctrl+Shift+H), and interactive checklists."
+    "Redesigned Pinned Floating Notes into a clean Sticky Note with Text, Images, and Videos tabs.",
+    "Added Image Upload (with Ctrl+V paste & lightbox) synced across workspace and pinned sticky notes.",
+    "Added temporary Video Upload & Download with automatic 5-minute expiration & cleanup.",
+    "Fixed Notification Center dropdown stacking so it always floats cleanly above all panes."
   ],
   "files": [
     "assets/icon.ico",
