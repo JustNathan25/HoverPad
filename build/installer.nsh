@@ -1,3 +1,8 @@
+!macro customInstall
+  ; Refresh Windows Explorer & Taskbar icon cache so updated HoverPad icon appears immediately
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
+!macroend
+
 !macro customUnInstall
   ${ifNot} ${isUpdated}
     ; Always clean up the hoverpad:// protocol handler on uninstall

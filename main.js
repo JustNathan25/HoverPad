@@ -5,6 +5,32 @@ const fs = require('fs');
 const https = require('https');
 
 app.setName('HoverPad');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.hoverpad.desktop');
+}
+
+function getUnpackedAssetPath(...segments) {
+  const candidateUnpacked = path.join(__dirname.replace(/app\.asar$/, 'app.asar.unpacked'), ...segments);
+  if (fs.existsSync(candidateUnpacked)) return candidateUnpacked;
+  return path.join(__dirname, ...segments);
+}
+
+function getAppIcon() {
+  const candidates = [
+    getUnpackedAssetPath('assets', 'icon.ico'),
+    getUnpackedAssetPath('assets', 'icon.png'),
+    path.join(__dirname, 'assets', 'icon.png'),
+    path.join(__dirname, 'src', 'icon.png'),
+    path.join(__dirname, 'assets', 'icon.ico')
+  ];
+  for (const p of candidates) {
+    try {
+      const img = nativeImage.createFromPath(p);
+      if (img && !img.isEmpty()) return img;
+    } catch (_e) {}
+  }
+  return undefined;
+}
 
 process.on('uncaughtException', (err) => {
   console.error('[HoverPad Main] Uncaught exception:', err?.stack || err);
@@ -362,10 +388,10 @@ if (process.defaultApp) {
 
 // Brand the Windows hoverpad:// protocol registry entry as "HoverPad" instead of "Electron"
 if (process.platform === 'win32') {
-  const iconPath = path.join(__dirname, 'assets', 'icon.ico');
+  const iconTarget = app.isPackaged ? process.execPath : getUnpackedAssetPath('assets', 'icon.ico');
   const regCommands = [
     ['add', 'HKCU\\Software\\Classes\\hoverpad', '/ve', '/t', 'REG_SZ', '/d', 'URL:HoverPad', '/f'],
-    ['add', 'HKCU\\Software\\Classes\\hoverpad\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', `${iconPath},0`, '/f'],
+    ['add', 'HKCU\\Software\\Classes\\hoverpad\\DefaultIcon', '/ve', '/t', 'REG_SZ', '/d', `${iconTarget},0`, '/f'],
     ['add', 'HKCU\\Software\\Classes\\hoverpad\\Application', '/v', 'ApplicationName', '/t', 'REG_SZ', '/d', 'HoverPad', '/f'],
     ['add', 'HKCU\\Software\\Classes\\hoverpad\\shell\\open', '/v', 'FriendlyAppName', '/t', 'REG_SZ', '/d', 'HoverPad', '/f']
   ];
@@ -433,7 +459,7 @@ function createWindow() {
     frame: false,
     transparent: false,
     backgroundColor: '#ececf0',
-    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    icon: getAppIcon(),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -508,7 +534,7 @@ function openOrFocusPinnedNoteWindow(notePayload) {
     frame: false,
     transparent: false,
     backgroundColor: notePayload.theme === 'dark' ? '#14141b' : '#ffffff',
-    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    icon: getAppIcon(),
     alwaysOnTop: true,
     show: false,
     webPreferences: {
@@ -567,8 +593,8 @@ function closePinnedNoteWindow(noteId) {
 
 function createTray() {
   try {
-    const iconPath = path.join(__dirname, 'assets', 'icon.ico');
-    const trayIcon = nativeImage.createFromPath(iconPath);
+    const trayIcon = getAppIcon();
+    if (!trayIcon) return;
     tray = new Tray(trayIcon);
     updateTrayMenu();
     tray.setToolTip('HoverPad — Collaborative Notes & Floating Sticky Snippets');
