@@ -60,7 +60,9 @@ contextBridge.exposeInMainWorld('hoverpadDesktop', {
   close: () => ipcRenderer.invoke('window:close'),
   quitApp: () => ipcRenderer.invoke('window:quit-app'),
   copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
+  copyImage: (dataUrl) => ipcRenderer.invoke('clipboard:write-image', dataUrl),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
+  saveMediaFile: (payload) => ipcRenderer.invoke('media:save-file', payload),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
 
   // Persistent DPAPI-encrypted disk storage for Supabase Auth sessions

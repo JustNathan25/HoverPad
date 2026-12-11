@@ -357,8 +357,19 @@ function renderFloatVideos() {
       </div>
     `;
 
-    card.querySelector('[data-float-dl]').addEventListener('click', async () => {
+    const triggerDownloadFloatVideo = async () => {
+      const fileName = video.file_name || 'hoverpad-video.mp4';
       try {
+        if (window.hoverpadDesktop?.saveMediaFile) {
+          showFloatToast(`Saving ${fileName}...`);
+          const res = await window.hoverpadDesktop.saveMediaFile({ url: video.public_url, fileName });
+          if (res?.saved) {
+            showFloatToast(`Saved ${fileName}`);
+          } else if (!res?.canceled) {
+            showFloatToast(res?.error || 'Could not save video', false);
+          }
+          return;
+        }
         showFloatToast('Downloading video...');
         const res = await fetch(video.public_url);
         if (!res.ok) throw new Error('Video expired');
@@ -366,7 +377,7 @@ function renderFloatVideos() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = video.file_name || 'hoverpad-video.mp4';
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -374,9 +385,9 @@ function renderFloatVideos() {
       } catch (_e) {
         showFloatToast('Video expired or unavailable', false);
       }
-    });
+    };
 
-    card.querySelector('[data-float-del]').addEventListener('click', () => {
+    const triggerDeleteFloatVideo = () => {
       floatState.videos = floatState.videos.filter((v) => v.id !== video.id);
       renderFloatVideos();
       const delPayload = { id: floatState.noteId, deleteVideoId: video.id };
@@ -385,6 +396,30 @@ function renderFloatVideos() {
       } else {
         (window.parent?.opener || window.opener)?.postMessage({ type: 'note-pad:edit', payload: delPayload }, '*');
       }
+    };
+
+    card.querySelector('[data-float-dl]').addEventListener('click', triggerDownloadFloatVideo);
+    card.querySelector('[data-float-del]').addEventListener('click', triggerDeleteFloatVideo);
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showFloatMediaContextMenu(e.clientX, e.clientY, [
+        {
+          icon: 'link',
+          label: 'Copy Video Link',
+          onClick: async () => {
+            if (window.hoverpadDesktop?.copyText) {
+              await window.hoverpadDesktop.copyText(video.public_url);
+            } else {
+              await navigator.clipboard?.writeText?.(video.public_url);
+            }
+            showFloatToast('Video link copied');
+          }
+        },
+        { icon: 'download', label: 'Download', onClick: triggerDownloadFloatVideo },
+        { divider: true },
+        { icon: 'delete', label: 'Delete', danger: true, onClick: triggerDeleteFloatVideo }
+      ]);
     });
 
     fel.videosList.appendChild(card);
@@ -416,29 +451,173 @@ function normalizeImagesList(raw) {
   return raw.filter((img) => img && typeof img.dataUrl === 'string' && img.dataUrl.startsWith('data:image/'));
 }
 
+let activeFloatCtxMenu = null;
+
+function closeFloatMediaContextMenu() {
+  if (activeFloatCtxMenu) {
+    activeFloatCtxMenu.remove();
+    activeFloatCtxMenu = null;
+  }
+}
+
+document.addEventListener('click', closeFloatMediaContextMenu);
+document.addEventListener('scroll', closeFloatMediaContextMenu, true);
+window.addEventListener('blur', closeFloatMediaContextMenu);
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeFloatMediaContextMenu();
+});
+
+function showFloatMediaContextMenu(clientX, clientY, items) {
+  closeFloatMediaContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'media-context-menu';
+
+  items.forEach((item) => {
+    if (item.divider) {
+      const div = document.createElement('div');
+      div.className = 'media-context-divider';
+      menu.appendChild(div);
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `media-context-item${item.danger ? ' danger' : ''}`;
+    btn.innerHTML = `
+      <span class="material-symbols-outlined">${escapeHtml(item.icon)}</span>
+      <span>${escapeHtml(item.label)}</span>
+    `;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeFloatMediaContextMenu();
+      item.onClick?.();
+    });
+    menu.appendChild(btn);
+  });
+
+  document.body.appendChild(menu);
+  activeFloatCtxMenu = menu;
+
+  const rect = menu.getBoundingClientRect();
+  const left = Math.max(6, Math.min(clientX, window.innerWidth - rect.width - 6));
+  const top = Math.max(6, Math.min(clientY, window.innerHeight - rect.height - 6));
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
+
+function getSafeFloatImageFileName(img) {
+  const base = (img?.name || 'hoverpad-image').replace(/[<>:"/\\|?*]/g, '_').trim() || 'hoverpad-image';
+  if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(base)) return base;
+  const mimeMatch = String(img?.dataUrl || '').match(/^data:image\/([a-z0-9+.-]+);/i);
+  const ext = mimeMatch ? mimeMatch[1].replace('jpeg', 'jpg') : 'png';
+  return `${base}.${ext}`;
+}
+
+async function copyFloatImageToClipboard(img) {
+  if (!img || !img.dataUrl) return;
+  try {
+    if (window.hoverpadDesktop?.copyImage) {
+      const ok = await window.hoverpadDesktop.copyImage(img.dataUrl);
+      if (ok) {
+        showFloatToast('Image copied');
+        return;
+      }
+    }
+    if (navigator.clipboard && window.ClipboardItem) {
+      const res = await fetch(img.dataUrl);
+      const blob = await res.blob();
+      const pngBlob = blob.type === 'image/png' ? blob : await new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = image.width;
+          c.height = image.height;
+          c.getContext('2d').drawImage(image, 0, 0);
+          c.toBlob((b) => resolve(b || blob), 'image/png');
+        };
+        image.onerror = () => resolve(blob);
+        image.src = img.dataUrl;
+      });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      showFloatToast('Image copied');
+      return;
+    }
+    showFloatToast('Could not copy image', false);
+  } catch (_e) {
+    showFloatToast('Could not copy image', false);
+  }
+}
+
+async function downloadFloatImage(img) {
+  if (!img || !img.dataUrl) return;
+  const fileName = getSafeFloatImageFileName(img);
+  try {
+    if (window.hoverpadDesktop?.saveMediaFile) {
+      const res = await window.hoverpadDesktop.saveMediaFile({ dataUrl: img.dataUrl, fileName });
+      if (res?.saved) {
+        showFloatToast(`Saved ${fileName}`);
+      } else if (!res?.canceled) {
+        showFloatToast(res?.error || 'Could not save image', false);
+      }
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = img.dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showFloatToast(`Downloading ${fileName}`);
+  } catch (_e) {
+    showFloatToast('Could not download image', false);
+  }
+}
+
 function renderFloatImages() {
   syncFloatMediaEmptyAndBadge();
   const list = floatState.images;
   fel.imagesGrid.classList.toggle('hidden', list.length === 0);
   fel.imagesGrid.innerHTML = '';
 
+  const removeFloatImage = (img) => {
+    floatState.images = floatState.images.filter((item) => item.id !== img.id);
+    renderFloatImages();
+    emitEditToMain(true);
+    showFloatToast('Image removed');
+  };
+
   list.forEach((img) => {
     const tile = document.createElement('div');
     tile.className = 'sticky-image-tile';
-    tile.title = img.name || 'Click to view full size';
+    tile.title = `${img.name || 'Image'} • Right-click for Copy, Download, Delete`;
     tile.innerHTML = `
       <img src="${img.dataUrl}" alt="${escapeHtml(img.name || 'Note image')}" />
+      <button type="button" class="note-image-dl-btn" style="top:5px;right:30px;width:22px;height:22px;" title="Download image" aria-label="Download image">
+        <span class="material-symbols-outlined" style="font-size:13px;">download</span>
+      </button>
       <button type="button" class="sticky-image-del" title="Remove image" aria-label="Remove image">
         <span class="material-symbols-outlined" style="font-size:14px;">close</span>
       </button>
     `;
 
+    tile.querySelector('.note-image-dl-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      downloadFloatImage(img);
+    });
+
     tile.querySelector('.sticky-image-del').addEventListener('click', (e) => {
       e.stopPropagation();
-      floatState.images = floatState.images.filter((item) => item.id !== img.id);
-      renderFloatImages();
-      emitEditToMain(true);
-      showFloatToast('Image removed');
+      removeFloatImage(img);
+    });
+
+    tile.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showFloatMediaContextMenu(e.clientX, e.clientY, [
+        { icon: 'content_copy', label: 'Copy Image', onClick: () => copyFloatImageToClipboard(img) },
+        { icon: 'download', label: 'Download', onClick: () => downloadFloatImage(img) },
+        { divider: true },
+        { icon: 'delete', label: 'Delete', danger: true, onClick: () => removeFloatImage(img) }
+      ]);
     });
 
     tile.addEventListener('click', () => {

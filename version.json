@@ -1,12 +1,12 @@
 {
-  "version": "2.9.2",
-  "releaseDate": "2026-12-12T01:22:00+08:00",
-  "title": "HoverPad v2.9.2 — Prevent Workspace Reload on Token Refresh & Sign-Out Memory Cleanup",
+  "version": "2.9.3",
+  "releaseDate": "2026-12-12T02:14:00+08:00",
+  "title": "HoverPad v2.9.3 — Native Media Download, Copy Image & Right-Click Context Menu",
   "mandatory": false,
   "notes": [
-    "Fixed hourly TOKEN_REFRESHED / focus-return auth events from re-bootstrapping the workspace and interrupting active editing.",
-    "Cleared cached video and edit-tracking maps cleanly on sign-out so switching accounts never leaks state.",
-    "Added missing Supabase foreign-key indexes on note_videos.uploaded_by and note_revisions.project_id."
+    "Added native Save-As download support for both images and videos in the main workspace and pinned sticky notes.",
+    "Added right-click context menu (Copy, Download, Delete) on all images and videos across notes and pinned sticky notes.",
+    "Added native Copy Image to clipboard so images can be pasted directly into other apps."
   ],
   "files": [
     "assets/icon.ico",

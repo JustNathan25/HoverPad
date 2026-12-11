@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.9.2';
+const APP_CURRENT_VERSION = '2.9.3';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const hoverpadAuthStorage = window.hoverpadDesktop?.authStorage
@@ -781,6 +781,127 @@ function updateNoteImagesCountBadge(note) {
   updateNoteMediaCountBadge(note);
 }
 
+let activeMediaContextMenu = null;
+
+function closeMediaContextMenu() {
+  if (activeMediaContextMenu) {
+    activeMediaContextMenu.remove();
+    activeMediaContextMenu = null;
+  }
+}
+
+document.addEventListener('click', closeMediaContextMenu);
+document.addEventListener('scroll', closeMediaContextMenu, true);
+window.addEventListener('blur', closeMediaContextMenu);
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMediaContextMenu();
+});
+
+function showMediaContextMenu(clientX, clientY, items) {
+  closeMediaContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'media-context-menu';
+
+  items.forEach((item) => {
+    if (item.divider) {
+      const div = document.createElement('div');
+      div.className = 'media-context-divider';
+      menu.appendChild(div);
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `media-context-item${item.danger ? ' danger' : ''}`;
+    btn.innerHTML = `
+      <span class="material-symbols-outlined">${escapeHtml(item.icon)}</span>
+      <span>${escapeHtml(item.label)}</span>
+    `;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeMediaContextMenu();
+      item.onClick?.();
+    });
+    menu.appendChild(btn);
+  });
+
+  document.body.appendChild(menu);
+  activeMediaContextMenu = menu;
+
+  const rect = menu.getBoundingClientRect();
+  const left = Math.max(8, Math.min(clientX, window.innerWidth - rect.width - 8));
+  const top = Math.max(8, Math.min(clientY, window.innerHeight - rect.height - 8));
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
+
+function getSafeImageFileName(img) {
+  const base = (img?.name || 'hoverpad-image').replace(/[<>:"/\\|?*]/g, '_').trim() || 'hoverpad-image';
+  if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(base)) return base;
+  const mimeMatch = String(img?.dataUrl || '').match(/^data:image\/([a-z0-9+.-]+);/i);
+  const ext = mimeMatch ? mimeMatch[1].replace('jpeg', 'jpg') : 'png';
+  return `${base}.${ext}`;
+}
+
+async function copyNoteImageToClipboard(img) {
+  if (!img || !img.dataUrl) return;
+  try {
+    if (window.hoverpadDesktop?.copyImage) {
+      const ok = await window.hoverpadDesktop.copyImage(img.dataUrl);
+      if (ok) {
+        showToast('Image copied to clipboard');
+        return;
+      }
+    }
+    if (navigator.clipboard && window.ClipboardItem) {
+      const res = await fetch(img.dataUrl);
+      const blob = await res.blob();
+      const pngBlob = blob.type === 'image/png' ? blob : await new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = image.width;
+          c.height = image.height;
+          c.getContext('2d').drawImage(image, 0, 0);
+          c.toBlob((b) => resolve(b || blob), 'image/png');
+        };
+        image.onerror = () => resolve(blob);
+        image.src = img.dataUrl;
+      });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      showToast('Image copied to clipboard');
+      return;
+    }
+    showToast('Could not copy image on this browser', false);
+  } catch (err) {
+    showToast(err?.message || 'Could not copy image', false);
+  }
+}
+
+async function downloadNoteImage(img) {
+  if (!img || !img.dataUrl) return;
+  const fileName = getSafeImageFileName(img);
+  try {
+    if (window.hoverpadDesktop?.saveMediaFile) {
+      const res = await window.hoverpadDesktop.saveMediaFile({ dataUrl: img.dataUrl, fileName });
+      if (res?.saved) {
+        showToast(`Saved ${fileName}`);
+      } else if (!res?.canceled) {
+        showToast(res?.error || 'Could not save image', false);
+      }
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = img.dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast(`Downloading ${fileName}`);
+  } catch (err) {
+    showToast(err?.message || 'Could not download image', false);
+  }
+}
+
 function renderNoteImagesView(note) {
   syncNoteMediaEmptyState(note);
   if (!el.noteImagesGrid) return;
@@ -788,25 +909,48 @@ function renderNoteImagesView(note) {
   el.noteImagesGrid.classList.toggle('hidden', list.length === 0);
   el.noteImagesGrid.innerHTML = '';
 
+  const removeImageItem = (img) => {
+    if (!note) return;
+    const nextImages = getNoteImages(note).filter((item) => item.id !== img.id);
+    note.images = nextImages;
+    renderNoteImagesView(note);
+    scheduleNoteSave({ images: nextImages });
+    showToast('Image removed from note');
+  };
+
   list.forEach((img) => {
     const card = document.createElement('div');
     card.className = 'note-image-card';
-    card.title = img.name || 'Click to view full size';
+    card.title = `${img.name || 'Image'} • Right-click for Copy, Download, Delete`;
     card.innerHTML = `
       <img src="${img.dataUrl}" alt="${escapeHtml(img.name || 'Note image')}" />
+      <button type="button" class="note-image-dl-btn" title="Download image" aria-label="Download image">
+        <span class="material-symbols-outlined" style="font-size:15px;">download</span>
+      </button>
       <button type="button" class="note-image-del-btn" title="Remove image" aria-label="Remove image">
         <span class="material-symbols-outlined" style="font-size:15px;">close</span>
       </button>
     `;
 
+    card.querySelector('.note-image-dl-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      downloadNoteImage(img);
+    });
+
     card.querySelector('.note-image-del-btn').addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!note) return;
-      const nextImages = getNoteImages(note).filter((item) => item.id !== img.id);
-      note.images = nextImages;
-      renderNoteImagesView(note);
-      scheduleNoteSave({ images: nextImages });
-      showToast('Image removed from note');
+      removeImageItem(img);
+    });
+
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showMediaContextMenu(e.clientX, e.clientY, [
+        { icon: 'content_copy', label: 'Copy Image', onClick: () => copyNoteImageToClipboard(img) },
+        { icon: 'download', label: 'Download', onClick: () => downloadNoteImage(img) },
+        { divider: true },
+        { icon: 'delete', label: 'Delete', danger: true, onClick: () => removeImageItem(img) }
+      ]);
     });
 
     card.addEventListener('click', () => {
@@ -1048,15 +1192,26 @@ async function loadProjectVideos(projectId) {
 
 async function downloadNoteVideo(video) {
   if (!video || !video.public_url) return;
+  const fileName = video.file_name || 'hoverpad-video.mp4';
   try {
-    showToast(`Downloading ${video.file_name || 'video'}...`);
+    if (window.hoverpadDesktop?.saveMediaFile) {
+      showToast(`Saving ${fileName}...`);
+      const res = await window.hoverpadDesktop.saveMediaFile({ url: video.public_url, fileName });
+      if (res?.saved) {
+        showToast(`Saved ${fileName}`);
+      } else if (!res?.canceled) {
+        showToast(res?.error || 'Could not download video', false);
+      }
+      return;
+    }
+    showToast(`Downloading ${fileName}...`);
     const res = await fetch(video.public_url);
     if (!res.ok) throw new Error('Video expired or unavailable');
     const blob = await res.blob();
     const blobUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = blobUrl;
-    a.download = video.file_name || 'hoverpad-video.mp4';
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1364,6 +1519,20 @@ function renderNoteVideosView(note) {
 
     card.querySelector('[data-download-video]').addEventListener('click', () => downloadNoteVideo(video));
     card.querySelector('[data-delete-video]').addEventListener('click', () => deleteNoteVideo(video));
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showMediaContextMenu(e.clientX, e.clientY, [
+        {
+          icon: 'link',
+          label: 'Copy Video Link',
+          onClick: () => copyToClipboard(video.public_url, 'Video link')
+        },
+        { icon: 'download', label: 'Download', onClick: () => downloadNoteVideo(video) },
+        { divider: true },
+        { icon: 'delete', label: 'Delete', danger: true, onClick: () => deleteNoteVideo(video) }
+      ]);
+    });
     el.noteVideosList.appendChild(card);
   });
 }

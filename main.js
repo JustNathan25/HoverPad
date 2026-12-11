@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, globalShortcut, safeStorage, session } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, globalShortcut, safeStorage, session, dialog } = require('electron');
 const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -965,8 +965,85 @@ ipcMain.handle('clipboard:write', (_event, text) => {
   return true;
 });
 
+ipcMain.handle('clipboard:write-image', (_event, dataUrl) => {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return false;
+  try {
+    const img = nativeImage.createFromDataURL(dataUrl);
+    if (!img || img.isEmpty()) return false;
+    clipboard.writeImage(img);
+    return true;
+  } catch (_e) {
+    return false;
+  }
+});
+
 ipcMain.handle('clipboard:read', () => {
   return clipboard.readText();
+});
+
+function downloadMediaToFile(urlStr, destPath, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    if (redirects > 4) return reject(new Error('Too many redirects'));
+    let parsed;
+    try {
+      parsed = new URL(urlStr);
+    } catch (_e) {
+      return reject(new Error('Invalid media URL'));
+    }
+    if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.supabase.co')) {
+      return reject(new Error('Unsupported media host'));
+    }
+    https
+      .get(parsed.toString(), { headers: { 'User-Agent': 'HoverPad-Desktop' } }, (res) => {
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          res.resume();
+          const nextUrl = new URL(res.headers.location, parsed).toString();
+          return resolve(downloadMediaToFile(nextUrl, destPath, redirects + 1));
+        }
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          return reject(new Error(`Download failed (HTTP ${res.statusCode})`));
+        }
+        const out = fs.createWriteStream(destPath);
+        res.pipe(out);
+        out.on('finish', () => out.close(() => resolve(true)));
+        out.on('error', (err) => {
+          try { fs.unlinkSync(destPath); } catch (_e) {}
+          reject(err);
+        });
+      })
+      .on('error', reject);
+  });
+}
+
+ipcMain.handle('media:save-file', async (event, payload) => {
+  try {
+    const senderWin = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    const rawName = String(payload?.fileName || 'hoverpad-media').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim() || 'hoverpad-media';
+    const defaultPath = path.join(app.getPath('downloads'), rawName);
+    const { canceled, filePath } = await dialog.showSaveDialog(senderWin, {
+      title: 'Save Media',
+      defaultPath
+    });
+    if (canceled || !filePath) return { saved: false, canceled: true };
+
+    if (typeof payload?.dataUrl === 'string' && payload.dataUrl.startsWith('data:')) {
+      const commaIdx = payload.dataUrl.indexOf(',');
+      if (commaIdx === -1) throw new Error('Invalid image data');
+      const base64 = payload.dataUrl.slice(commaIdx + 1);
+      fs.writeFileSync(filePath, Buffer.from(base64, 'base64'));
+      return { saved: true, filePath };
+    }
+
+    if (typeof payload?.url === 'string' && payload.url.startsWith('https://')) {
+      await downloadMediaToFile(payload.url, filePath);
+      return { saved: true, filePath };
+    }
+
+    return { saved: false, error: 'Missing media source' };
+  } catch (err) {
+    return { saved: false, error: err?.message || 'Could not save file' };
+  }
 });
 
 ipcMain.handle('shell:open-external', (_event, url) => {
