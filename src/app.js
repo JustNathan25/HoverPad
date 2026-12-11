@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.9.1';
+const APP_CURRENT_VERSION = '2.9.2';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const hoverpadAuthStorage = window.hoverpadDesktop?.authStorage
@@ -1760,14 +1760,19 @@ function setAuthTab(mode) {
 function enforceProtectedRoute(session) {
   const avatarDivider = document.getElementById('topbar-avatar-divider');
   if (session && session.user) {
+    const alreadyBootstrapped = state.user?.id === session.user.id && bootstrappedUserId === session.user.id;
     state.user = session.user;
     document.body.classList.remove('auth-mode');
     el.authView.classList.add('hidden');
     el.workspaceView.classList.remove('hidden');
     el.topbarUserAvatar?.classList.remove('hidden');
     avatarDivider?.classList.remove('hidden');
-    bootstrapAuthenticatedWorkspace();
+    if (!alreadyBootstrapped) {
+      bootstrapAuthenticatedWorkspace();
+    }
   } else {
+    bootstrappedUserId = null;
+    bootstrappingUserId = null;
     state.user = null;
     state.profile = null;
     state.projects = [];
@@ -1776,6 +1781,9 @@ function enforceProtectedRoute(session) {
     state.activeNoteId = null;
     state.unlockedNotesPlaintext.clear();
     state.unlockedNotesPassphrases.clear();
+    state.noteVideosByNoteId.clear();
+    state.videoUploadsByNoteId.clear();
+    state.lastLocalEditAtByNote.clear();
     if (state.realtimeChannel) {
       supabaseClient.removeChannel(state.realtimeChannel);
       state.realtimeChannel = null;
@@ -2213,6 +2221,15 @@ function initAuthHandlers() {
         supabaseClient.realtime.setAuth(session.access_token);
       } catch (_e) {}
     }
+    if (event === 'TOKEN_REFRESHED' && session?.user) {
+      state.user = session.user;
+      // Push refreshed uploadAuth token to any open floating sticky notes without reloading the workspace
+      for (const noteId of state.pinnedFloatingNoteIds) {
+        const n = state.notes.find((x) => x.id === noteId);
+        if (n) syncFloatingNoteWindowIfOpen(n);
+      }
+      return;
+    }
     if (event === 'PASSWORD_RECOVERY') {
       if (session?.user) enforceProtectedRoute(session);
       if (el.modalResetPassword) {
@@ -2233,11 +2250,13 @@ function initAuthHandlers() {
 // WORKSPACE DATA: PROFILE, PROJECTS, MEMBERS, NOTES & REALTIME
 // =====================================================================
 let bootstrappingUserId = null;
+let bootstrappedUserId = null;
 
 async function bootstrapAuthenticatedWorkspace() {
   if (!state.user) return;
-  if (bootstrappingUserId === state.user.id) return;
-  bootstrappingUserId = state.user.id;
+  const uid = state.user.id;
+  if (bootstrappingUserId === uid || bootstrappedUserId === uid) return;
+  bootstrappingUserId = uid;
 
   const fallbackName = getDisplayName();
   const initials = getInitials(fallbackName);
@@ -2286,6 +2305,9 @@ async function bootstrapAuthenticatedWorkspace() {
     await checkUrlForJoinInviteCode();
     subscribeToUserWorkspaceChanges();
     flushOfflineSyncQueue();
+    if (state.user?.id === uid) {
+      bootstrappedUserId = uid;
+    }
   } finally {
     bootstrappingUserId = null;
   }

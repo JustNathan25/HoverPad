@@ -1,11 +1,12 @@
 {
-  "version": "2.9.1",
-  "releaseDate": "2026-12-12T01:12:00+08:00",
-  "title": "HoverPad v2.9.1 — Persistent Desktop Login Sessions & Friendly Auth Errors",
+  "version": "2.9.2",
+  "releaseDate": "2026-12-12T01:22:00+08:00",
+  "title": "HoverPad v2.9.2 — Prevent Workspace Reload on Token Refresh & Sign-Out Memory Cleanup",
   "mandatory": false,
   "notes": [
-    "Added DPAPI-encrypted persistent disk session storage so closing, relaunching, or updating HoverPad never logs you out.",
-    "Added friendly error messages for transient Supabase auth restarts or network outages."
+    "Fixed hourly TOKEN_REFRESHED / focus-return auth events from re-bootstrapping the workspace and interrupting active editing.",
+    "Cleared cached video and edit-tracking maps cleanly on sign-out so switching accounts never leaks state.",
+    "Added missing Supabase foreign-key indexes on note_videos.uploaded_by and note_revisions.project_id."
   ],
   "files": [
     "assets/icon.ico",
