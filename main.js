@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, globalShortcut, safeStorage, session } = require('electron');
 const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -56,6 +56,38 @@ const pinnedNoteWindows = new Map();
 
 // Persisted Desktop Window & Auto-Update State
 const stateFilePath = path.join(app.getPath('userData'), 'hoverpad-window-state.json');
+const authSessionFilePath = path.join(app.getPath('userData'), 'auth-session.json');
+
+function readAuthStore() {
+  try {
+    if (!fs.existsSync(authSessionFilePath)) return {};
+    const raw = fs.readFileSync(authSessionFilePath, 'utf8');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.__enc && typeof parsed.data === 'string' && safeStorage.isEncryptionAvailable()) {
+      const decrypted = safeStorage.decryptString(Buffer.from(parsed.data, 'base64'));
+      return JSON.parse(decrypted || '{}');
+    }
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_e) {
+    return {};
+  }
+}
+
+function writeAuthStore(storeObj) {
+  try {
+    fs.mkdirSync(path.dirname(authSessionFilePath), { recursive: true });
+    const jsonStr = JSON.stringify(storeObj || {});
+    let outStr = jsonStr;
+    if (safeStorage.isEncryptionAvailable()) {
+      const encrypted = safeStorage.encryptString(jsonStr).toString('base64');
+      outStr = JSON.stringify({ __enc: true, data: encrypted });
+    }
+    fs.writeFileSync(authSessionFilePath, outStr, 'utf8');
+  } catch (e) {
+    console.warn('Could not persist auth session store:', e.message);
+  }
+}
 
 const defaultDesktopState = {
   width: 1180,
@@ -722,6 +754,9 @@ app.on('before-quit', () => {
   isQuitting = true;
   if (updateCheckInterval) clearInterval(updateCheckInterval);
   saveDesktopStateImmediate();
+  try {
+    session.defaultSession?.flushStorageData?.();
+  } catch (_e) {}
   for (const [, win] of pinnedNoteWindows) {
     if (!win.isDestroyed()) win.destroy();
   }
@@ -776,6 +811,9 @@ ipcMain.handle('updater:apply-now', () => {
 
 ipcMain.handle('updater:reload-app', () => {
   saveDesktopStateImmediate();
+  try {
+    session.defaultSession?.flushStorageData?.();
+  } catch (_e) {}
   isQuitting = true;
   if (updateCheckInterval) clearInterval(updateCheckInterval);
   globalShortcut.unregisterAll();
@@ -783,6 +821,31 @@ ipcMain.handle('updater:reload-app', () => {
   app.releaseSingleInstanceLock();
   app.relaunch({ args: process.argv.slice(1).filter((a) => !a.startsWith('hoverpad://')) });
   app.exit(0);
+  return true;
+});
+
+// Persistent Disk Auth Session Storage (survives quit/reopen, OTA updates & portable temp dirs)
+ipcMain.handle('auth-storage:get', (_event, key) => {
+  if (typeof key !== 'string' || !key) return null;
+  const store = readAuthStore();
+  return Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null;
+});
+
+ipcMain.handle('auth-storage:set', (_event, key, value) => {
+  if (typeof key !== 'string' || !key) return false;
+  const store = readAuthStore();
+  store[key] = String(value ?? '');
+  writeAuthStore(store);
+  return true;
+});
+
+ipcMain.handle('auth-storage:remove', (_event, key) => {
+  if (typeof key !== 'string' || !key) return false;
+  const store = readAuthStore();
+  if (Object.prototype.hasOwnProperty.call(store, key)) {
+    delete store[key];
+    writeAuthStore(store);
+  }
   return true;
 });
 
@@ -889,6 +952,10 @@ ipcMain.handle('window:close', (event) => {
 });
 
 ipcMain.handle('window:quit-app', () => {
+  saveDesktopStateImmediate();
+  try {
+    session.defaultSession?.flushStorageData?.();
+  } catch (_e) {}
   isQuitting = true;
   app.quit();
 });

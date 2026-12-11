@@ -1,11 +1,11 @@
 {
-  "version": "2.9.0",
-  "releaseDate": "2026-12-09T05:22:00+08:00",
-  "title": "HoverPad v2.9.0 — Clean Minimal Note Editor Header",
+  "version": "2.9.1",
+  "releaseDate": "2026-12-12T01:12:00+08:00",
+  "title": "HoverPad v2.9.1 — Persistent Desktop Login Sessions & Friendly Auth Errors",
   "mandatory": false,
   "notes": [
-    "Simplified note editor header by removing redundant subtitle instructions and duplicate Media button.",
-    "Shortened tabs to Editor | Quick Copy | Media with clean count badges and a single contextual Paste/Upload action."
+    "Added DPAPI-encrypted persistent disk session storage so closing, relaunching, or updating HoverPad never logs you out.",
+    "Added friendly error messages for transient Supabase auth restarts or network outages."
   ],
   "files": [
     "assets/icon.ico",

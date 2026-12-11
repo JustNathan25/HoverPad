@@ -10,14 +10,51 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.9.0';
+const APP_CURRENT_VERSION = '2.9.1';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
+
+const hoverpadAuthStorage = window.hoverpadDesktop?.authStorage
+  ? {
+      async getItem(key) {
+        try {
+          const fromDisk = await window.hoverpadDesktop.authStorage.getItem(key);
+          if (fromDisk !== null && fromDisk !== undefined) return fromDisk;
+        } catch (_e) {}
+        try {
+          const fromLocal = window.localStorage.getItem(key);
+          if (fromLocal !== null) {
+            window.hoverpadDesktop.authStorage.setItem(key, fromLocal).catch(() => {});
+          }
+          return fromLocal;
+        } catch (_e) {
+          return null;
+        }
+      },
+      async setItem(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (_e) {}
+        try {
+          await window.hoverpadDesktop.authStorage.setItem(key, value);
+        } catch (_e) {}
+      },
+      async removeItem(key) {
+        try {
+          window.localStorage.removeItem(key);
+        } catch (_e) {}
+        try {
+          await window.hoverpadDesktop.authStorage.removeItem(key);
+        } catch (_e) {}
+      }
+    }
+  : window.localStorage;
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: true
+    detectSessionInUrl: true,
+    storage: hoverpadAuthStorage
   },
   realtime: {
     params: { eventsPerSecond: 10 },

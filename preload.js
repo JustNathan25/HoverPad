@@ -61,5 +61,12 @@ contextBridge.exposeInMainWorld('hoverpadDesktop', {
   quitApp: () => ipcRenderer.invoke('window:quit-app'),
   copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
-  openExternal: (url) => ipcRenderer.invoke('shell:open-external', url)
+  openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
+
+  // Persistent DPAPI-encrypted disk storage for Supabase Auth sessions
+  authStorage: {
+    getItem: (key) => ipcRenderer.invoke('auth-storage:get', key),
+    setItem: (key, value) => ipcRenderer.invoke('auth-storage:set', key, value),
+    removeItem: (key) => ipcRenderer.invoke('auth-storage:remove', key)
+  }
 });
