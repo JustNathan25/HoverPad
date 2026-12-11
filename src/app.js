@@ -1775,6 +1775,18 @@ function isValidUuid(str) {
   );
 }
 
+function formatAuthError(err, fallback = 'Authentication failed.') {
+  const raw = String(err?.message || '').trim();
+  if (!raw) return fallback;
+  if (/Unexpected token\s*['"]?<|<!DOCTYPE|<html/i.test(raw)) {
+    return 'Authentication server is temporarily restarting — please try again in a few seconds.';
+  }
+  if (/Failed to fetch|NetworkError|ERR_NETWORK|ERR_INTERNET_DISCONNECTED/i.test(raw)) {
+    return 'Unable to reach HoverPad servers. Check your internet connection and try again.';
+  }
+  return raw;
+}
+
 function initAuthHandlers() {
   el.tabSignin.addEventListener('click', () => setAuthTab('signin'));
   el.tabSignup.addEventListener('click', () => setAuthTab('signup'));
@@ -1971,7 +1983,7 @@ function initAuthHandlers() {
         showToast('Signed in to HoverPad');
       }
     } catch (err) {
-      el.authError.textContent = err.message || 'Authentication failed.';
+      el.authError.textContent = formatAuthError(err, 'Authentication failed.');
       el.authError.classList.remove('hidden');
     } finally {
       el.btnAuthSubmit.disabled = false;
@@ -2012,7 +2024,7 @@ function initAuthHandlers() {
         el.authInfo.classList.remove('hidden');
       }
     } catch (err) {
-      el.authError.textContent = err.message || 'Could not send password reset email.';
+      el.authError.textContent = formatAuthError(err, 'Could not send password reset email.');
       el.authError.classList.remove('hidden');
     } finally {
       el.btnForgotPassword.disabled = false;
@@ -2151,7 +2163,7 @@ function initAuthHandlers() {
           }
         }
       } catch (err) {
-        el.authError.textContent = err.message || `${label} sign-in failed.`;
+        el.authError.textContent = formatAuthError(err, `${label} sign-in failed.`);
         el.authError.classList.remove('hidden');
       }
     });
