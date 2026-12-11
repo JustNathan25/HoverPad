@@ -1,12 +1,11 @@
 {
-  "version": "2.9.3",
-  "releaseDate": "2026-12-12T02:14:00+08:00",
-  "title": "HoverPad v2.9.3 — Native Media Download, Copy Image & Right-Click Context Menu",
+  "version": "2.9.4",
+  "releaseDate": "2026-12-12T02:18:00+08:00",
+  "title": "HoverPad v2.9.4 — Fix 'Failed to fetch' on Copy Image & Video Download Fallback",
   "mandatory": false,
   "notes": [
-    "Added native Save-As download support for both images and videos in the main workspace and pinned sticky notes.",
-    "Added right-click context menu (Copy, Download, Delete) on all images and videos across notes and pinned sticky notes.",
-    "Added native Copy Image to clipboard so images can be pasted directly into other apps."
+    "Fixed 'Failed to fetch' when copying images by decoding base64 image blobs directly without fetch() and allowing data:/blob: in CSP.",
+    "Added direct Supabase ?download= fallback for video downloads on older desktop binaries."
   ],
   "files": [
     "assets/icon.ico",

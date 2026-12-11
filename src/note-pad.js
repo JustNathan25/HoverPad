@@ -383,7 +383,13 @@ function renderFloatVideos() {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
       } catch (_e) {
-        showFloatToast('Video expired or unavailable', false);
+        const dlUrl = `${video.public_url}${video.public_url.includes('?') ? '&' : '?'}download=${encodeURIComponent(fileName)}`;
+        if (window.hoverpadDesktop?.openExternal) {
+          window.hoverpadDesktop.openExternal(dlUrl);
+          showFloatToast(`Opening download for ${fileName}`);
+        } else {
+          showFloatToast('Video expired or unavailable', false);
+        }
       }
     };
 
@@ -512,6 +518,19 @@ function getSafeFloatImageFileName(img) {
   return `${base}.${ext}`;
 }
 
+function floatDataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl || '').split(',');
+  if (parts.length < 2) throw new Error('Invalid image data');
+  const mimeMatch = parts[0].match(/data:([^;]+);/i);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+  const binary = atob(parts[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
 async function copyFloatImageToClipboard(img) {
   if (!img || !img.dataUrl) return;
   try {
@@ -523,8 +542,7 @@ async function copyFloatImageToClipboard(img) {
       }
     }
     if (navigator.clipboard && window.ClipboardItem) {
-      const res = await fetch(img.dataUrl);
-      const blob = await res.blob();
+      const blob = floatDataUrlToBlob(img.dataUrl);
       const pngBlob = blob.type === 'image/png' ? blob : await new Promise((resolve) => {
         const image = new Image();
         image.onload = () => {
