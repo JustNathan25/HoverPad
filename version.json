@@ -1,11 +1,11 @@
 {
-  "version": "2.9.4",
-  "releaseDate": "2026-12-12T02:18:00+08:00",
-  "title": "HoverPad v2.9.4 — Fix 'Failed to fetch' on Copy Image & Video Download Fallback",
+  "version": "2.9.5",
+  "releaseDate": "2026-12-12T03:04:00+08:00",
+  "title": "HoverPad v2.9.5 — Click-to-Play Mini Video Player Popup & Media Thumbnails",
   "mandatory": false,
   "notes": [
-    "Fixed 'Failed to fetch' when copying images by decoding base64 image blobs directly without fetch() and allowing data:/blob: in CSP.",
-    "Added direct Supabase ?download= fallback for video downloads on older desktop binaries."
+    "Replaced inline video players in Media with clean clickable video thumbnails (no autoplay or inline controls).",
+    "Clicking a video opens a compact mini-screen video player popup with right-click Copy, Download, and Delete options."
   ],
   "files": [
     "assets/icon.ico",

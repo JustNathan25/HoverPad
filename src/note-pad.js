@@ -288,6 +288,87 @@ async function handleFloatVideoFiles(files) {
   );
 }
 
+let activeFloatMiniVideo = null;
+
+function closeFloatMiniVideoPlayer() {
+  if (activeFloatMiniVideo) {
+    const vid = activeFloatMiniVideo.querySelector('video');
+    if (vid) {
+      vid.pause();
+      vid.src = '';
+    }
+    activeFloatMiniVideo.remove();
+    activeFloatMiniVideo = null;
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeFloatMiniVideoPlayer();
+});
+
+function openFloatMiniVideoPlayer(video, triggerDownload, triggerDelete) {
+  if (!video || !video.public_url) return;
+  closeFloatMiniVideoPlayer();
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'mini-video-backdrop';
+  backdrop.style.padding = '10px';
+  backdrop.innerHTML = `
+    <div class="mini-video-player" style="width:min(360px, calc(100vw - 20px));">
+      <div class="mini-video-header" style="padding:7px 10px;">
+        <span class="mini-video-title" style="font-size:11px;" title="${escapeHtml(video.file_name || 'Video')}">${escapeHtml(video.file_name || 'Video')}</span>
+        <div class="mini-video-controls">
+          <button type="button" class="sticky-upload-btn" data-fmini-dl title="Download video">
+            <span class="material-symbols-outlined" style="font-size:13px;">download</span>
+          </button>
+          <button type="button" class="sticky-icon-btn close-btn" data-fmini-close title="Close player">
+            <span class="material-symbols-outlined" style="font-size:15px;">close</span>
+          </button>
+        </div>
+      </div>
+      <video controls autoplay playsinline src="${escapeHtml(video.public_url)}" style="max-height:min(55vh, 240px);"></video>
+    </div>
+  `;
+
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeFloatMiniVideoPlayer();
+  });
+  backdrop.querySelector('[data-fmini-close]').addEventListener('click', closeFloatMiniVideoPlayer);
+  backdrop.querySelector('[data-fmini-dl]').addEventListener('click', triggerDownload);
+  backdrop.querySelector('.mini-video-player').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    showFloatMediaContextMenu(e.clientX, e.clientY, [
+      {
+        icon: 'link',
+        label: 'Copy Video Link',
+        onClick: async () => {
+          if (window.hoverpadDesktop?.copyText) {
+            await window.hoverpadDesktop.copyText(video.public_url);
+          } else {
+            await navigator.clipboard?.writeText?.(video.public_url);
+          }
+          showFloatToast('Video link copied');
+        }
+      },
+      { icon: 'download', label: 'Download', onClick: triggerDownload },
+      { divider: true },
+      {
+        icon: 'delete',
+        label: 'Delete',
+        danger: true,
+        onClick: () => {
+          triggerDelete();
+          closeFloatMiniVideoPlayer();
+        }
+      }
+    ]);
+  });
+
+  document.body.appendChild(backdrop);
+  activeFloatMiniVideo = backdrop;
+}
+
 function renderFloatVideos() {
   const active = getActiveFloatVideos();
   const uploads = floatState.videoUploads || [];
@@ -338,7 +419,16 @@ function renderFloatVideos() {
     const card = document.createElement('div');
     card.className = 'note-video-card';
     card.innerHTML = `
-      <video controls playsinline preload="metadata" src="${escapeHtml(video.public_url)}" style="max-height:185px;"></video>
+      <div class="note-video-thumb" data-float-play style="max-height:140px;" title="Click to play • Right-click for options">
+        <video muted playsinline preload="metadata" src="${escapeHtml(video.public_url)}#t=0.1"></video>
+        <span class="note-video-badge">
+          <span class="material-symbols-outlined" style="font-size:11px;">videocam</span>
+          <span>VIDEO</span>
+        </span>
+        <span class="note-video-play-btn" style="width:38px;height:38px;">
+          <span class="material-symbols-outlined" style="font-size:20px;">play_arrow</span>
+        </span>
+      </div>
       <div class="note-video-footer" style="padding:7px 9px;">
         <div class="note-video-meta">
           <div class="note-video-name" style="font-size:11px;">${escapeHtml(video.file_name || 'video.mp4')}</div>
@@ -404,6 +494,9 @@ function renderFloatVideos() {
       }
     };
 
+    card.querySelector('[data-float-play]').addEventListener('click', () => {
+      openFloatMiniVideoPlayer(video, triggerDownloadFloatVideo, triggerDeleteFloatVideo);
+    });
     card.querySelector('[data-float-dl]').addEventListener('click', triggerDownloadFloatVideo);
     card.querySelector('[data-float-del]').addEventListener('click', triggerDeleteFloatVideo);
     card.addEventListener('contextmenu', (e) => {

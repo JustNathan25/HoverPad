@@ -10,7 +10,7 @@ const E2EE_PREFIX = 'E2EE_V1:';
 const OFFLINE_CACHE_KEY = 'hoverpad_offline_cache_v1';
 const OFFLINE_QUEUE_KEY = 'hoverpad_offline_queue_v1';
 const NOTIF_STORAGE_KEY = 'hoverpad_notifications_v1';
-const APP_CURRENT_VERSION = '2.9.4';
+const APP_CURRENT_VERSION = '2.9.5';
 const GITHUB_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/JustNathan25/HoverPad/main/version.json';
 
 const hoverpadAuthStorage = window.hoverpadDesktop?.authStorage
@@ -1456,6 +1456,83 @@ async function handleWorkspaceVideoFiles(files, targetNoteId = null) {
   );
 }
 
+let activeMiniVideoBackdrop = null;
+
+function closeMiniVideoPlayer() {
+  if (activeMiniVideoBackdrop) {
+    const vid = activeMiniVideoBackdrop.querySelector('video');
+    if (vid) {
+      vid.pause();
+      vid.src = '';
+    }
+    activeMiniVideoBackdrop.remove();
+    activeMiniVideoBackdrop = null;
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMiniVideoPlayer();
+});
+
+function showVideoContextMenuForItem(e, video, onDeleted) {
+  e.preventDefault();
+  e.stopPropagation();
+  showMediaContextMenu(e.clientX, e.clientY, [
+    {
+      icon: 'link',
+      label: 'Copy Video Link',
+      onClick: () => copyToClipboard(video.public_url, 'Video link')
+    },
+    { icon: 'download', label: 'Download', onClick: () => downloadNoteVideo(video) },
+    { divider: true },
+    {
+      icon: 'delete',
+      label: 'Delete',
+      danger: true,
+      onClick: () => {
+        deleteNoteVideo(video);
+        onDeleted?.();
+      }
+    }
+  ]);
+}
+
+function openMiniVideoPlayer(video) {
+  if (!video || !video.public_url) return;
+  closeMiniVideoPlayer();
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'mini-video-backdrop';
+  backdrop.innerHTML = `
+    <div class="mini-video-player">
+      <div class="mini-video-header">
+        <span class="mini-video-title" title="${escapeHtml(video.file_name || 'Video')}">${escapeHtml(video.file_name || 'Video')}</span>
+        <div class="mini-video-controls">
+          <button type="button" class="btn-secondary btn-sm" data-mini-dl title="Download video">
+            <span class="material-symbols-outlined" style="font-size:14px;">download</span>
+          </button>
+          <button type="button" class="btn-tool btn-icon-only" data-mini-close title="Close player" style="width:26px;height:26px;">
+            <span class="material-symbols-outlined" style="font-size:16px;">close</span>
+          </button>
+        </div>
+      </div>
+      <video controls autoplay playsinline src="${escapeHtml(video.public_url)}"></video>
+    </div>
+  `;
+
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeMiniVideoPlayer();
+  });
+  backdrop.querySelector('[data-mini-close]').addEventListener('click', closeMiniVideoPlayer);
+  backdrop.querySelector('[data-mini-dl]').addEventListener('click', () => downloadNoteVideo(video));
+  backdrop.querySelector('.mini-video-player').addEventListener('contextmenu', (e) => {
+    showVideoContextMenuForItem(e, video, closeMiniVideoPlayer);
+  });
+
+  document.body.appendChild(backdrop);
+  activeMiniVideoBackdrop = backdrop;
+}
+
 function renderNoteVideosView(note) {
   syncNoteMediaEmptyState(note);
   if (!el.noteVideosList) return;
@@ -1512,7 +1589,16 @@ function renderNoteVideosView(note) {
     const card = document.createElement('div');
     card.className = 'note-video-card';
     card.innerHTML = `
-      <video controls playsinline preload="metadata" src="${escapeHtml(video.public_url)}"></video>
+      <div class="note-video-thumb" data-play-video title="Click to play in mini screen • Right-click for options">
+        <video muted playsinline preload="metadata" src="${escapeHtml(video.public_url)}#t=0.1"></video>
+        <span class="note-video-badge">
+          <span class="material-symbols-outlined" style="font-size:12px;">videocam</span>
+          <span>VIDEO</span>
+        </span>
+        <span class="note-video-play-btn">
+          <span class="material-symbols-outlined" style="font-size:24px;">play_arrow</span>
+        </span>
+      </div>
       <div class="note-video-footer">
         <div class="note-video-meta">
           <div class="note-video-name" title="${escapeHtml(video.file_name)}">${escapeHtml(video.file_name)}</div>
@@ -1536,22 +1622,10 @@ function renderNoteVideosView(note) {
       </div>
     `;
 
+    card.querySelector('[data-play-video]').addEventListener('click', () => openMiniVideoPlayer(video));
     card.querySelector('[data-download-video]').addEventListener('click', () => downloadNoteVideo(video));
     card.querySelector('[data-delete-video]').addEventListener('click', () => deleteNoteVideo(video));
-    card.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      showMediaContextMenu(e.clientX, e.clientY, [
-        {
-          icon: 'link',
-          label: 'Copy Video Link',
-          onClick: () => copyToClipboard(video.public_url, 'Video link')
-        },
-        { icon: 'download', label: 'Download', onClick: () => downloadNoteVideo(video) },
-        { divider: true },
-        { icon: 'delete', label: 'Delete', danger: true, onClick: () => deleteNoteVideo(video) }
-      ]);
-    });
+    card.addEventListener('contextmenu', (e) => showVideoContextMenuForItem(e, video));
     el.noteVideosList.appendChild(card);
   });
 }
